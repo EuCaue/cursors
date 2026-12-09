@@ -69,7 +69,7 @@ cd "$WORK"
 APPIMAGE_EXTRACT_AND_RUN=1 LDAI_OUTPUT="$ROOT/dist/Cursors-$ARCH.AppImage" ./linuxdeploy \
     --appdir "$APPDIR" \
     --executable "$APPDIR/usr/bin/python3" \
-    --desktop-file "$APPDIR/usr/share/applications/io.github.eucaue.Cursors.desktop" \
-    --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/io.github.eucaue.Cursors.svg" \
+    --desktop-file "$APPDIR/usr/share/applications/io.github.eucaue.cursors.desktop" \
+    --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/io.github.eucaue.cursors.svg" \
     "$@" \
     --output appimage

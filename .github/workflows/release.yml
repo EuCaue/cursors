@@ -47,4 +47,4 @@ jobs:
             artifacts/**/*.rpm
             artifacts/**/*.deb
             artifacts/**/*.AppImage
-            dist/flathub/io.github.eucaue.Cursors.json
+            dist/flathub/io.github.eucaue.cursors.json

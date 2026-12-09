@@ -17,54 +17,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: data/io.github.eucaue.Cursors.desktop.in:2
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:42
+#: data/io.github.eucaue.cursors.desktop.in:2
+#: data/io.github.eucaue.cursors.metainfo.xml.in:6 src/main.py:42
 #: src/theme-page.ui:56 src/window.ui:6 src/window.ui:16
 msgid "Cursors"
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.desktop.in:3
+#: data/io.github.eucaue.cursors.desktop.in:3
 msgid "Cursor Theme Viewer"
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.desktop.in:4
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:7
+#: data/io.github.eucaue.cursors.desktop.in:4
+#: data/io.github.eucaue.cursors.metainfo.xml.in:7
 msgid "View installed cursor themes"
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.desktop.in:10
+#: data/io.github.eucaue.cursors.desktop.in:10
 msgid "cursor;theme;mouse;pointer;xcursor;"
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:9
+#: data/io.github.eucaue.cursors.metainfo.xml.in:9
 msgid ""
 "See every cursor of every installed theme, with animations and the exact "
 "click point. Pick any size to see how the theme scales."
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:10
+#: data/io.github.eucaue.cursors.metainfo.xml.in:10
 msgid ""
 "A test area turns your real pointer into the theme's cursors, so you can try "
 "a theme without applying it."
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:13
+#: data/io.github.eucaue.cursors.metainfo.xml.in:13
 msgid "caue"
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:26
+#: data/io.github.eucaue.cursors.metainfo.xml.in:26
 msgid "Every cursor of a theme with its click point"
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:30
+#: data/io.github.eucaue.cursors.metainfo.xml.in:30
 msgid "All installed cursor themes"
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:34
+#: data/io.github.eucaue.cursors.metainfo.xml.in:34
 msgid "Test area with the real pointer"
 msgstr ""
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:48
+#: data/io.github.eucaue.cursors.metainfo.xml.in:48
 msgid ""
 "First release. Browse every installed cursor theme, see each cursor at any "
 "size with its click point and animation, and try the cursors with your own "

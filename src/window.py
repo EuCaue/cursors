@@ -20,7 +20,7 @@ class ThemeItem(GObject.Object):
         self.bound = False  # read by loader threads to skip cards scrolled away
 
 
-@Gtk.Template(resource_path="/io/github/eucaue/Cursors/window.ui")
+@Gtk.Template(resource_path="/io/github/eucaue/cursors/window.ui")
 class CursorsWindow(Adw.ApplicationWindow):
     __gtype_name__ = "CursorsWindow"
 

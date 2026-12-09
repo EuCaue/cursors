@@ -1,4 +1,4 @@
-%global appid io.github.eucaue.Cursors
+%global appid io.github.eucaue.cursors
 
 Name:           cursors
 Version:        0.1.0

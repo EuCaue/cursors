@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
-  <gresource prefix="/io/github/eucaue/Cursors">
+  <gresource prefix="/io/github/eucaue/cursors">
     <file preprocess="xml-stripblanks">window.ui</file>
     <file>style.css</file>
     <file preprocess="xml-stripblanks">theme-page.ui</file>
     <file preprocess="xml-stripblanks">shortcuts-dialog.ui</file>
   </gresource>
-  <gresource prefix="/io/github/eucaue/Cursors/icons/scalable/apps">
-    <file alias="io.github.eucaue.Cursors.svg">../data/icons/hicolor/scalable/apps/io.github.eucaue.Cursors.svg</file>
+  <gresource prefix="/io/github/eucaue/cursors/icons/scalable/apps">
+    <file alias="io.github.eucaue.cursors.svg">../data/icons/hicolor/scalable/apps/io.github.eucaue.cursors.svg</file>
   </gresource>
-  <gresource prefix="/io/github/eucaue/Cursors/icons/symbolic/apps">
-    <file alias="io.github.eucaue.Cursors-symbolic.svg">../data/icons/hicolor/symbolic/apps/io.github.eucaue.Cursors-symbolic.svg</file>
+  <gresource prefix="/io/github/eucaue/cursors/icons/symbolic/apps">
+    <file alias="io.github.eucaue.cursors-symbolic.svg">../data/icons/hicolor/symbolic/apps/io.github.eucaue.cursors-symbolic.svg</file>
   </gresource>
 </gresources>

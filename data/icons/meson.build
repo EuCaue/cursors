@@ -1,4 +1,4 @@
-application_id = 'io.github.eucaue.Cursors'
+application_id = 'io.github.eucaue.cursors'
 
 scalable_dir = 'hicolor' / 'scalable' / 'apps'
 install_data(

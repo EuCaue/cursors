@@ -1,5 +1,5 @@
 <div align="center">
-<img alt="Cursors icon" src="data/icons/hicolor/scalable/apps/io.github.eucaue.Cursors.svg" width="96" />
+<img alt="Cursors icon" src="data/icons/hicolor/scalable/apps/io.github.eucaue.cursors.svg" width="96" />
 <h1>Cursors</h1>
 <img src="https://img.shields.io/badge/Flathub-coming%20soon-yellow" alt="Flathub" />
 <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License" />
@@ -44,7 +44,7 @@
 ### From Flathub (coming soon)
 
 ```sh
-flatpak install flathub io.github.eucaue.Cursors
+flatpak install flathub io.github.eucaue.cursors
 ```
 
 ### From the release page
@@ -84,7 +84,7 @@ chmod +x Cursors-x86_64.AppImage
 The Flatpak reads `~/.local/share/icons` and the system folders. To also show themes from `~/.icons`, allow it once:
 
 ```sh
-flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.Cursors
+flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.cursors
 ```
 
 Or with [Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal):
@@ -119,8 +119,8 @@ just install && just run
 <summary>Manual build</summary>
 
 ```sh
-flatpak-builder --user --install --force-clean _build io.github.eucaue.Cursors.json
-flatpak run io.github.eucaue.Cursors
+flatpak-builder --user --install --force-clean _build io.github.eucaue.cursors.json
+flatpak run io.github.eucaue.cursors
 ```
 
 </details>

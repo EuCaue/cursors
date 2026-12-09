@@ -1,6 +1,6 @@
 desktop_file = i18n.merge_file(
-        input: 'io.github.eucaue.Cursors.desktop.in',
-       output: 'io.github.eucaue.Cursors.desktop',
+        input: 'io.github.eucaue.cursors.desktop.in',
+       output: 'io.github.eucaue.cursors.desktop',
          type: 'desktop',
        po_dir: '../po',
       install: true,
@@ -13,8 +13,8 @@ if desktop_utils.found()
 endif
 
 appstream_file = i18n.merge_file(
-        input: 'io.github.eucaue.Cursors.metainfo.xml.in',
-       output: 'io.github.eucaue.Cursors.metainfo.xml',
+        input: 'io.github.eucaue.cursors.metainfo.xml.in',
+       output: 'io.github.eucaue.cursors.metainfo.xml',
        po_dir: '../po',
       install: true,
   install_dir: get_option('datadir') / 'metainfo'

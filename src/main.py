@@ -13,7 +13,7 @@ from gi.repository import Adw, Gio, Gtk
 from .themes import home_icons_hidden
 from .window import CursorsWindow
 
-APP_ID = "io.github.eucaue.Cursors"
+APP_ID = "io.github.eucaue.cursors"
 OVERRIDE_COMMAND = f"flatpak override --user --filesystem=~/.icons:ro {APP_ID}"
 
 
@@ -21,7 +21,7 @@ class CursorsApplication(Adw.Application):
     def __init__(self, version: str):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.version = version
-        self.set_resource_base_path("/io/github/eucaue/Cursors")
+        self.set_resource_base_path("/io/github/eucaue/cursors")
         for name, callback in (
             ("quit", lambda *_: self.quit()),
             ("about", self._on_about),

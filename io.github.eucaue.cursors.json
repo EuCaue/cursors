@@ -1,5 +1,5 @@
 {
-    "id": "io.github.eucaue.Cursors",
+    "id": "io.github.eucaue.cursors",
     "runtime": "org.gnome.Platform",
     "runtime-version": "51",
     "sdk": "org.gnome.Sdk",

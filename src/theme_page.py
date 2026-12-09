@@ -14,7 +14,7 @@ MIN_SIZE = 8
 MAX_SIZE = 256
 
 
-@Gtk.Template(resource_path="/io/github/eucaue/Cursors/theme-page.ui")
+@Gtk.Template(resource_path="/io/github/eucaue/cursors/theme-page.ui")
 class ThemePage(Adw.NavigationPage):
     __gtype_name__ = "ThemePage"
 
