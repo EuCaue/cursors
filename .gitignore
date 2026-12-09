@@ -1,0 +1,9 @@
+_build/
+build/
+_native/
+repo/
+.flatpak-builder/
+__pycache__/
+.venv/
+scratch/
+.superpowers/
