@@ -24,8 +24,4 @@ appstreamcli = find_program('appstreamcli', required: false, disabler: true)
 test('Validate appstream file', appstreamcli,
      args: ['validate', '--no-net', '--explain', appstream_file])
 
-install_data('../COPYING',
-  install_dir: get_option('datadir') / 'licenses' / 'io.github.eucaue.Cursors',
-)
-
 subdir('icons')

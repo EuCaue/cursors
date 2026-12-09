@@ -34,6 +34,7 @@ theme's cursors.
 
 %install
 %meson_install
+%py3_shebang_fix %{buildroot}%{_bindir}/cursors
 %find_lang %{name}
 
 %check
@@ -44,7 +45,6 @@ theme's cursors.
 %doc README.md
 %{_bindir}/cursors
 %{_datadir}/%{name}/
-%{_datadir}/licenses/%{appid}/
 %{_datadir}/applications/%{appid}.desktop
 %{_metainfodir}/%{appid}.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/%{appid}.svg
