@@ -33,11 +33,23 @@
                   </object>
                 </child>
                 <child type="end">
-                  <object class="GtkDropDown" id="size_dropdown">
+                  <object class="GtkMenuButton" id="size_button">
+                    <property name="always-show-arrow">True</property>
                     <property name="tooltip-text" translatable="yes">Cursor Size</property>
-                    <accessibility>
-                      <property name="label" translatable="yes">Cursor Size</property>
-                    </accessibility>
+                    <property name="popover">
+                      <object class="GtkPopover">
+                        <property name="child">
+                          <object class="GtkBox" id="size_box">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">12</property>
+                            <property name="margin-top">6</property>
+                            <property name="margin-bottom">6</property>
+                            <property name="margin-start">6</property>
+                            <property name="margin-end">6</property>
+                          </object>
+                        </property>
+                      </object>
+                    </property>
                   </object>
                 </child>
               </object>

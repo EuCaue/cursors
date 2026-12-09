@@ -5,15 +5,16 @@ from gettext import gettext as _
 
 from gi.repository import Gdk, GLib, Gtk
 
-from .xcursor import Frame, frames_for_size, to_texture
+from .xcursor import Frame, scaled, to_texture
 
 _DOT = 4
 
 
-def accessible_label(label: str, frame: Frame | None, animated: bool) -> str:
+def accessible_label(label: str, frame: Frame | None, animated: bool, size: int = 0) -> str:
     if frame is None:
         return _("{name}, missing").format(name=label)
-    text = f"{label}, {frame.width}×{frame.height}"
+    width, height, _x, _y = scaled(frame, size or frame.size)
+    text = f"{label}, {width}×{height}"
     return _("{text}, animated").format(text=text) if animated else text
 
 
@@ -21,8 +22,9 @@ def animations_enabled() -> bool:
     return Gtk.Settings.get_default().props.gtk_enable_animations
 
 
-def cursor_for(frame: Frame, texture: Gdk.Texture | None = None) -> Gdk.Cursor:
-    return Gdk.Cursor.new_from_texture(texture or to_texture(frame), frame.xhot, frame.yhot, None)
+def cursor_for(frame: Frame, size: int) -> Gdk.Cursor:
+    _w, _h, xhot, yhot = scaled(frame, size)
+    return Gdk.Cursor.new_from_texture(to_texture(frame, size), xhot, yhot, None)
 
 
 class CursorCell(Gtk.Box):
@@ -39,11 +41,13 @@ class CursorCell(Gtk.Box):
         self._tooltip = tooltip
         self._frames: list[Frame] = []
         self._textures: list[Gdk.Texture] = []
-        self._cursors: list[Gdk.Cursor] = []
+        self._cursors: dict[int, Gdk.Cursor] = {}  # built on hover: scaling costs CPU
+        self._size = 0
+        self._hovered = False
         self._index = 0
         self._timer = 0
 
-        self._picture = Gtk.Picture(can_shrink=False, halign=Gtk.Align.CENTER)
+        self._picture = Gtk.Picture(content_fit=Gtk.ContentFit.FILL, halign=Gtk.Align.CENTER)
         self._dot = Gtk.Box(halign=Gtk.Align.START, valign=Gtk.Align.START, can_target=False)
         self._dot.set_size_request(_DOT, _DOT)
         self._dot.add_css_class("hotspot")
@@ -66,25 +70,30 @@ class CursorCell(Gtk.Box):
         self.append(self._note)
         self._note.set_vexpand(True)
         self._note.set_valign(Gtk.Align.START)
+        motion = Gtk.EventControllerMotion()
+        motion.connect("enter", self._on_enter)
+        motion.connect("leave", self._on_leave)
+        self.add_controller(motion)
         self.connect("map", lambda *_: self._start())
         self.connect("unmap", lambda *_: self._stop())
 
     def set_frames(self, frames: list[Frame], size: int, note: str | None = None) -> None:
         self._stop()
-        self._frames = frames_for_size(frames, size)
-        self._textures = [to_texture(f) for f in self._frames]
-        self._cursors = [cursor_for(f, t) for f, t in zip(self._frames, self._textures)]
+        self._frames = frames
+        self._size = size
+        self._textures = [to_texture(f) for f in frames]  # the GPU scales these for display
+        self._cursors = {}
         self._index = 0
         self.remove_css_class("dim-label")
         self._set_note(note)
         first = self._frames[0]
         tip = self._tooltip
         if first.size != size:
-            tip = f"{tip} · {first.width}×{first.height}"
+            tip = _("{name} · scaled from {size} px").format(name=tip, size=first.size)
         self.set_tooltip_text(tip)
         animated = len(self._frames) > 1
         self.update_property(
-            [Gtk.AccessibleProperty.LABEL], [accessible_label(self._label, first, animated)]
+            [Gtk.AccessibleProperty.LABEL], [accessible_label(self._label, first, animated, size)]
         )
         self._show(0)
         if self.get_mapped():
@@ -104,7 +113,7 @@ class CursorCell(Gtk.Box):
 
     def _clear(self, note: str) -> None:
         self._stop()
-        self._frames, self._textures, self._cursors = [], [], []
+        self._frames, self._textures, self._cursors = [], [], {}
         self._picture.set_paintable(None)
         self._dot.set_visible(False)
         self.set_cursor(None)
@@ -117,13 +126,28 @@ class CursorCell(Gtk.Box):
         self._note.set_visible(bool(note))
 
     def _show(self, index: int) -> None:
-        frame = self._frames[index]
+        width, height, xhot, yhot = scaled(self._frames[index], self._size)
         self._picture.set_paintable(self._textures[index])
-        self._picture.set_size_request(frame.width, frame.height)
+        self._picture.set_size_request(width, height)
         self._dot.set_visible(True)
-        self._dot.set_margin_start(max(0, frame.xhot - _DOT // 2))
-        self._dot.set_margin_top(max(0, frame.yhot - _DOT // 2))
-        self.set_cursor(self._cursors[index])
+        self._dot.set_margin_start(max(0, xhot - _DOT // 2))
+        self._dot.set_margin_top(max(0, yhot - _DOT // 2))
+        if self._hovered:
+            self._apply_cursor()
+
+    def _apply_cursor(self) -> None:
+        if not self._frames:
+            return
+        if self._index not in self._cursors:
+            self._cursors[self._index] = cursor_for(self._frames[self._index], self._size)
+        self.set_cursor(self._cursors[self._index])
+
+    def _on_enter(self, *_args) -> None:
+        self._hovered = True
+        self._apply_cursor()
+
+    def _on_leave(self, *_args) -> None:
+        self._hovered = False
 
     def _start(self) -> None:
         if self._timer or len(self._frames) < 2 or not animations_enabled():

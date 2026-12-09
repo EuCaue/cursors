@@ -9,7 +9,7 @@ from gi.repository import Adw, Gdk, GLib, GObject, Gtk
 from .cursor_cell import animations_enabled, cursor_for
 from .names import LABELS
 from .themes import Theme, resolve
-from .xcursor import Frame, frames_for_size
+from .xcursor import Frame
 
 _BORDER = 12
 _RESIZE_GRID = [
@@ -27,29 +27,41 @@ class _Area:
         self.name = name
         self.caption = caption
         self.frames: list[Frame] | None = None
-        self.cursors: list[tuple[Gdk.Cursor, int]] = []
+        self.size = 0
+        self._cursors: dict[int, Gdk.Cursor] = {}  # built on hover: scaling costs CPU
         self.index = 0
         self.timer = 0
         motion = Gtk.EventControllerMotion()
-        motion.connect("enter", lambda *_: self.start())
+        motion.connect("enter", lambda *_: self.enter())
         motion.connect("leave", lambda *_: self.stop())
         widget.add_controller(motion)
         widget.connect("unmap", lambda *_: self.stop())
 
-    def set_frames(self, frames: list[Frame] | None) -> None:
+    def set_frames(self, frames: list[Frame] | None, size: int) -> None:
         self.stop()
-        self.frames = frames
-        self.cursors = [(cursor_for(f), f.delay) for f in frames] if frames else []
+        self.frames, self.size = frames, size
+        self._cursors = {}
         self.index = 0
-        self.widget.set_cursor(self.cursors[0][0] if self.cursors else None)
+        self.widget.set_cursor(None)
         if self.caption is not None:
             label = _(LABELS[self.name])
             self.caption.set_label(label if frames else _("{name} (missing)").format(name=label))
 
+    def cursor(self, index: int) -> Gdk.Cursor | None:
+        if not self.frames:
+            return None
+        if index not in self._cursors:
+            self._cursors[index] = cursor_for(self.frames[index], self.size)
+        return self._cursors[index]
+
+    def enter(self) -> None:
+        self.widget.set_cursor(self.cursor(self.index))
+        self.start()
+
     def start(self) -> None:
-        if self.timer or len(self.cursors) < 2 or not animations_enabled():
+        if self.timer or not self.frames or len(self.frames) < 2 or not animations_enabled():
             return
-        self.timer = GLib.timeout_add(max(self.cursors[self.index][1], 16), self._tick)
+        self.timer = GLib.timeout_add(max(self.frames[self.index].delay, 16), self._tick)
 
     def stop(self) -> None:
         if self.timer:
@@ -57,8 +69,8 @@ class _Area:
             self.timer = 0
 
     def _tick(self) -> bool:
-        self.index = (self.index + 1) % len(self.cursors)
-        self.widget.set_cursor(self.cursors[self.index][0])
+        self.index = (self.index + 1) % len(self.frames)
+        self.widget.set_cursor(self.cursor(self.index))
         self.timer = 0
         self.start()
         return GLib.SOURCE_REMOVE
@@ -75,7 +87,7 @@ class TestScene(Gtk.Box):
         self,
         theme: Theme,
         by_id: dict[str, Theme],
-        read: Callable[[Path], list[Frame] | Exception],
+        read: Callable[[Path, int], list[Frame] | Exception],
     ):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self._theme = theme
@@ -187,9 +199,12 @@ class TestScene(Gtk.Box):
         grab_area = self._areas[-1]
         grabbing = self._add(Gtk.Box(), "grabbing", None)
         press = Gtk.GestureClick()
-        press.connect("pressed", lambda *_: handle.set_cursor(
-            grabbing.cursors[0][0] if grabbing.cursors else None))
-        press.connect("released", lambda *_: grab_area.set_frames(grab_area.frames))
+        def pressed(*_args):
+            grab_area.stop()
+            handle.set_cursor(grabbing.cursor(0))
+
+        press.connect("pressed", pressed)
+        press.connect("released", lambda *_: grab_area.enter())
         handle.add_controller(press)
 
         row = Gtk.Box(spacing=24)
@@ -203,10 +218,10 @@ class TestScene(Gtk.Box):
             frames = None
             hit = resolve(self._theme, area.name, self._by_id)
             if hit is not None:
-                read = self._read(hit.path)
+                read = self._read(hit.path, self.size)
                 if not isinstance(read, Exception):
-                    frames = frames_for_size(read, self.size)
-            area.set_frames(frames)
+                    frames = read
+            area.set_frames(frames, self.size)
 
 
 def _children(widget: Gtk.Widget):

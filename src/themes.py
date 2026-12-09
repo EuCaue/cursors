@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-import configparser
 import os
 from dataclasses import dataclass
 from pathlib import Path
 
 from .names import ALIASES, SECTIONS
-from .xcursor import Frame, frames_for_size, read_frames, sizes
+from .xcursor import Frame, read_frames, read_sizes
 
 _MAX_DEPTH = 10
 
@@ -49,29 +48,40 @@ def _unquote(value: str) -> str:
 
 
 def _read_index(theme_dir: Path) -> tuple[str, tuple[str, ...]]:
-    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    # A hand parser: configparser was 90% of startup with ~11k themes.
     try:
-        parser.read(theme_dir / "index.theme", encoding="utf-8")
-    except (configparser.Error, UnicodeDecodeError):
+        text = (theme_dir / "index.theme").read_text(encoding="utf-8", errors="replace")
+    except OSError:
         return theme_dir.name, ()
-    section = parser["Icon Theme"] if parser.has_section("Icon Theme") else {}
-    name = _unquote(section.get("Name", "")) or theme_dir.name
-    inherits = tuple(_unquote(i) for i in section.get("Inherits", "").split(",") if _unquote(i))
-    return name, inherits
+    name, inherits, in_section = "", "", False
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            in_section = line == "[Icon Theme]"
+        elif in_section and "=" in line:
+            key, _, value = line.partition("=")
+            key = key.strip()
+            if key == "Name":
+                name = value
+            elif key == "Inherits":
+                inherits = value
+    parents = tuple(p for p in (_unquote(i) for i in inherits.split(",")) if p)
+    return _unquote(name) or theme_dir.name, parents
 
 
 def find_themes(dirs: list[Path]) -> list[Theme]:
     found: dict[str, Theme] = {}
     for base in dirs:
         try:
-            entries = sorted(base.iterdir())
+            entries = sorted(os.scandir(base), key=lambda e: e.name)
         except OSError:
             continue
-        for theme_dir in entries:
-            if theme_dir.name in found or not (theme_dir / "cursors").is_dir():
+        for entry in entries:
+            if entry.name in found or not os.path.isdir(os.path.join(entry.path, "cursors")):
                 continue
+            theme_dir = Path(entry.path)
             name, inherits = _read_index(theme_dir)
-            found[theme_dir.name] = Theme(theme_dir.name, name, theme_dir / "cursors", inherits)
+            found[entry.name] = Theme(entry.name, name, theme_dir / "cursors", inherits)
     return sorted(found.values(), key=lambda t: t.name.casefold())
 
 
@@ -132,7 +142,7 @@ def theme_sizes(theme: Theme, by_id: dict[str, Theme]) -> list[int]:
         if hit is None:
             continue
         try:
-            found.update(sizes(read_frames(hit.path)))
+            found.update(read_sizes(hit.path))
         except (OSError, ValueError):
             continue
     return sorted(found)
@@ -152,7 +162,7 @@ def sample_frames(
         if hit is None:
             continue
         try:
-            frames.append(frames_for_size(read_frames(hit.path), size)[0])
+            frames.append(read_frames(hit.path, size)[0])
         except (OSError, ValueError):
             continue
     return frames

@@ -8,7 +8,10 @@ from gi.repository import Adw, GObject, Gtk
 from .cursor_cell import CursorCell
 from .names import LABELS, OTHERS_TITLE, SECTIONS
 from .themes import Theme, default_size, others, resolve, theme_sizes
-from .xcursor import Frame, read_frames
+from .xcursor import Frame, closest_size, read_frames, read_sizes
+
+MIN_SIZE = 8
+MAX_SIZE = 256
 
 
 @Gtk.Template(resource_path="/io/github/eucaue/Cursors/theme-page.ui")
@@ -18,7 +21,8 @@ class ThemePage(Adw.NavigationPage):
     size = GObject.Property(type=int, default=32)
 
     view_stack: Adw.ViewStack = Gtk.Template.Child()
-    size_dropdown: Gtk.DropDown = Gtk.Template.Child()
+    size_button: Gtk.MenuButton = Gtk.Template.Child()
+    size_box: Gtk.Box = Gtk.Template.Child()
     sections_box: Gtk.Box = Gtk.Template.Child()
     narrow_title: Adw.WindowTitle = Gtk.Template.Child()
     test_bin: Adw.Bin = Gtk.Template.Child()
@@ -28,20 +32,14 @@ class ThemePage(Adw.NavigationPage):
         self.theme = theme
         self.by_id = by_id
         self.narrow_title.set_title(theme.name)
-        self._frames: dict[Path, list[Frame] | Exception] = {}
+        # Frames of one nominal size per file; other sizes are dropped when the size changes.
+        self._frames: dict[tuple[Path, int], list[Frame] | Exception] = {}
+        self._native: dict[Path, list[int] | Exception] = {}
         # (cell, path, note); path None means missing
         self._cells: list[tuple[CursorCell, Path | None, str | None]] = []
 
         self._sizes = theme_sizes(theme, by_id)
-        if self._sizes:
-            self.size = default_size(self._sizes)
-            self.size_dropdown.set_model(
-                Gtk.StringList.new([_("{size} px").format(size=s) for s in self._sizes])
-            )
-            self.size_dropdown.set_selected(self._sizes.index(self.size))
-            self.size_dropdown.connect("notify::selected", self._on_size_selected)
-        else:
-            self.size_dropdown.set_sensitive(False)
+        self._build_size_picker()
 
         for title, names in SECTIONS:
             box = self._add_section(_(title))
@@ -67,11 +65,54 @@ class ThemePage(Adw.NavigationPage):
         self.test_bin.set_child(scene)
 
     def set_size(self, size: int) -> None:
-        if size in self._sizes:
-            self.size_dropdown.set_selected(self._sizes.index(size))
+        self._adjustment.set_value(size)
 
-    def _on_size_selected(self, dropdown: Gtk.DropDown, _pspec) -> None:
-        self.size = self._sizes[dropdown.get_selected()]
+    def _build_size_picker(self) -> None:
+        if self._sizes:
+            self.size = default_size(self._sizes)
+        self._adjustment = Gtk.Adjustment(
+            value=self.size,
+            lower=MIN_SIZE,
+            upper=max(MAX_SIZE, *self._sizes, 0),
+            step_increment=1,
+            page_increment=8,
+        )
+        scale = Gtk.Scale(adjustment=self._adjustment, digits=0, draw_value=False,
+                          width_request=280)
+        for native in self._sizes:
+            scale.add_mark(native, Gtk.PositionType.BOTTOM, None)
+        scale.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor Size")])
+        spin = Gtk.SpinButton(adjustment=self._adjustment, numeric=True, halign=Gtk.Align.CENTER)
+        spin.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor Size")])
+        hint = Gtk.Label(
+            label=_("The theme draws these sizes. Other sizes are scaled."),
+            wrap=True,
+            max_width_chars=34,
+            xalign=0,
+        )
+        hint.add_css_class("caption")
+        hint.add_css_class("dim-label")
+        natives = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=8,
+                              column_spacing=6, row_spacing=6)
+        for native in self._sizes:
+            button = Gtk.Button(label=str(native))
+            button.add_css_class("flat")
+            button.update_property(
+                [Gtk.AccessibleProperty.LABEL], [_("{size} px").format(size=native)]
+            )
+            button.connect("clicked", lambda _b, n=native: self._adjustment.set_value(n))
+            natives.append(button)
+        for widget in (scale, spin, hint, natives):
+            self.size_box.append(widget)
+        self._adjustment.connect(
+            "value-changed", lambda adj: self.set_property("size", int(round(adj.get_value())))
+        )
+        self.size_button.set_sensitive(bool(self._sizes))
+        self._update_size_label()
+        self.connect("notify::size", lambda *_: self._update_size_label())
+
+    def _update_size_label(self) -> None:
+        self.size_button.set_label(_("{size} px").format(size=self.size))
 
     def _add_section(self, title: str) -> Gtk.FlowBox:
         label = Gtk.Label(label=title, xalign=0, margin_top=12)
@@ -93,20 +134,34 @@ class ThemePage(Adw.NavigationPage):
         box.append(cell)
         self._cells.append((cell, path, note))
 
-    def _read(self, path: Path) -> list[Frame] | Exception:
-        if path not in self._frames:
+    def _read(self, path: Path, size: int) -> list[Frame] | Exception:
+        if path not in self._native:
             try:
-                self._frames[path] = read_frames(path)
+                self._native[path] = read_sizes(path)
             except (OSError, ValueError) as e:
-                self._frames[path] = e
-        return self._frames[path]
+                self._native[path] = e
+        native = self._native[path]
+        if isinstance(native, Exception):
+            return native
+        key = (path, closest_size(native, size))
+        if key not in self._frames:
+            try:
+                self._frames[key] = read_frames(path, size)
+            except (OSError, ValueError) as e:
+                self._frames[key] = e
+        return self._frames[key]
 
     def _apply_size(self) -> None:
+        self._frames = {
+            (path, nominal): frames
+            for (path, nominal), frames in self._frames.items()
+            if nominal == closest_size(self._native[path], self.size)
+        }
         for cell, path, note in self._cells:
             if path is None:
                 cell.set_missing()
                 continue
-            frames = self._read(path)
+            frames = self._read(path, self.size)
             if isinstance(frames, Exception):
                 cell.set_unreadable(frames)
             else:

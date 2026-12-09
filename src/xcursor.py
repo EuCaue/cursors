@@ -18,32 +18,66 @@ class Frame:
     pixels: bytes  # premultiplied BGRA
 
 
-def read_frames(path: Path) -> list[Frame]:
-    data = path.read_bytes()
+def _toc(data: bytes, name: str) -> list[tuple[int, int]]:
+    """(nominal size, chunk position) of every image chunk, in file order."""
     if data[:4] != b"Xcur" or len(data) < 16:
-        raise ValueError(f"{path.name} is not an Xcursor file")
+        raise ValueError(f"{name} is not an Xcursor file")
     try:
         header_size, _version, ntoc = struct.unpack_from("<III", data, 4)
-        frames = []
-        for i in range(ntoc):
-            chunk_type, _subtype, pos = struct.unpack_from("<III", data, header_size + i * 12)
-            if chunk_type != _IMAGE_TYPE:
-                continue
-            _h, _t, size, _v, width, height, xhot, yhot, delay = struct.unpack_from(
-                "<9I", data, pos
-            )
-            pixels = data[pos + 36 : pos + 36 + width * height * 4]
-            if not width or not height or len(pixels) != width * height * 4:
+        entries = [struct.unpack_from("<III", data, header_size + i * 12) for i in range(ntoc)]
+    except struct.error as e:
+        raise ValueError(f"truncated Xcursor file {name}") from e
+    images = [(size, pos) for kind, size, pos in entries if kind == _IMAGE_TYPE]
+    if not images:
+        raise ValueError(f"{name} has no images")
+    return images
+
+
+def closest_size(available, size: int) -> int:
+    return min(available, key=lambda s: (abs(s - size), -s))
+
+
+def _read_toc(f, name: str) -> list[tuple[int, int]]:
+    head = f.read(16)
+    if head[:4] == b"Xcur" and len(head) == 16:
+        header_size, _v, ntoc = struct.unpack_from("<III", head, 4)
+        head += f.read(header_size - 16 + ntoc * 12)
+    return _toc(head, name)
+
+
+def read_sizes(path: Path) -> list[int]:
+    """Nominal sizes from the table of contents, without reading the images."""
+    with path.open("rb") as f:
+        return sorted({size for size, _pos in _read_toc(f, path.name)})
+
+
+def read_frames(path: Path, size: int | None = None) -> list[Frame]:
+    """All frames, or only those of the nominal size closest to `size`.
+
+    Reads only the chunks it needs: files that ship every size can be megabytes.
+    """
+    frames = []
+    with path.open("rb") as f:
+        toc = _read_toc(f, path.name)
+        if size is not None:
+            best = closest_size({s for s, _p in toc}, size)
+            toc = [(s, p) for s, p in toc if s == best]
+        for _toc_size, pos in toc:
+            f.seek(pos)
+            header = f.read(36)
+            if len(header) < 36:
+                raise ValueError(f"truncated Xcursor file {path.name}")
+            _h, _t, nominal, _v, width, height, xhot, yhot, delay = struct.unpack("<9I", header)
+            if not width or not height or width > 0x7FFF or height > 0x7FFF:
+                raise ValueError(f"bad image size in {path.name}")
+            pixels = f.read(width * height * 4)
+            if len(pixels) != width * height * 4:
                 raise ValueError(f"truncated image in {path.name}")
             if xhot > width or yhot > height:
                 raise ValueError(f"hotspot outside the image in {path.name}")
             # GDK rejects a hotspot on the far edge; libXcursor allows it.
             xhot, yhot = min(xhot, width - 1), min(yhot, height - 1)
-            frames.append(Frame(size, width, height, xhot, yhot, delay, pixels))
-    except struct.error as e:
-        raise ValueError(f"truncated Xcursor file {path.name}") from e
-    if not frames:
-        raise ValueError(f"{path.name} has no images")
+            frames.append(Frame(nominal, width, height, xhot, yhot, delay, pixels))
     return frames
 
 
@@ -52,17 +86,43 @@ def sizes(frames: list[Frame]) -> list[int]:
 
 
 def frames_for_size(frames: list[Frame], size: int) -> list[Frame]:
-    best = min(sizes(frames), key=lambda s: (abs(s - size), -s))
+    best = closest_size(sizes(frames), size)
     return [f for f in frames if f.size == best]
 
 
-def to_texture(frame: Frame):
-    from gi.repository import Gdk, GLib
+def scaled(frame: Frame, size: int) -> tuple[int, int, int, int]:
+    """Width, height and hotspot of `frame` drawn at nominal `size`."""
+    if size == frame.size:
+        return frame.width, frame.height, frame.xhot, frame.yhot
+    factor = size / frame.size
+    return (
+        max(1, round(frame.width * factor)),
+        max(1, round(frame.height * factor)),
+        round(frame.xhot * factor),
+        round(frame.yhot * factor),
+    )
 
-    return Gdk.MemoryTexture.new(
+
+def to_texture(frame: Frame, size: int | None = None):
+    """GPU texture of the frame, resampled when `size` differs from its own."""
+    from gi.repository import Gdk, GdkPixbuf, GLib
+
+    texture = Gdk.MemoryTexture.new(
         frame.width,
         frame.height,
         Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
         GLib.Bytes.new(frame.pixels),
         frame.width * 4,
+    )
+    if size is None or size == frame.size:
+        return texture
+    width, height, _x, _y = scaled(frame, size)
+    downloader = Gdk.TextureDownloader.new(texture)
+    downloader.set_format(Gdk.MemoryFormat.R8G8B8A8)
+    data, stride = downloader.download_bytes()
+    pixbuf = GdkPixbuf.Pixbuf.new_from_bytes(
+        data, GdkPixbuf.Colorspace.RGB, True, 8, frame.width, frame.height, stride
+    )
+    return Gdk.Texture.new_for_pixbuf(
+        pixbuf.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR)
     )

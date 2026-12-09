@@ -128,3 +128,20 @@ def test_sample_frames_skips_missing_and_unreadable(tmp_path):
     b = by_id(tmp_path)
     frames = sample_frames(b["t"], b, ["default", "text", "pointer", "wait"], 32)
     assert [f.size for f in frames] == [24, 24]
+
+
+def test_index_reads_only_icon_theme_section(tmp_path):
+    index = (
+        "[X]\nName=Wrong\n[Icon Theme]\nName[pt]=Errado\nName = Right\n"
+        "Inherits=a,b\n[Y]\nInherits=c\n"
+    )
+    make_theme(tmp_path, "t", {"default": None}, index)
+    (t,) = find_themes([tmp_path])
+    assert (t.name, t.inherits) == ("Right", ("a", "b"))
+
+
+def test_index_with_bad_bytes_uses_folder(tmp_path):
+    make_theme(tmp_path, "t", {"default": None}, None)
+    (tmp_path / "t" / "index.theme").write_bytes(b"[Icon Theme]\nName=\xff\xfe\n")
+    (t,) = find_themes([tmp_path])
+    assert t.name in ("t", "��")

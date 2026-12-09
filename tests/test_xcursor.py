@@ -3,7 +3,7 @@
 import pytest
 from conftest import make_xcursor
 
-from cursors.xcursor import frames_for_size, read_frames, sizes
+from cursors.xcursor import Frame, frames_for_size, read_frames, read_sizes, scaled, sizes
 
 
 def test_reads_frames_and_hotspot(tmp_path):
@@ -56,3 +56,21 @@ def test_hotspot_outside_image_raises(tmp_path):
 def test_hotspot_on_edge_is_clamped(tmp_path):
     (f,) = read_frames(make_xcursor(tmp_path / "e", [(24, 24, 24, 24, 24, 0)]))
     assert (f.xhot, f.yhot) == (23, 23)
+
+
+def test_read_sizes_from_header_only(tmp_path):
+    p = make_xcursor(tmp_path / "s", [(48, 48, 48, 0, 0, 0), (24, 24, 24, 0, 0, 0)])
+    assert read_sizes(p) == [24, 48]
+
+
+def test_read_frames_for_one_size(tmp_path):
+    p = make_xcursor(tmp_path / "r", [(24, 24, 24, 0, 0, 10), (48, 48, 48, 0, 0, 10),
+                                      (48, 48, 48, 0, 0, 20)])
+    assert [(f.size, f.delay) for f in read_frames(p, 40)] == [(48, 10), (48, 20)]
+    assert [f.size for f in read_frames(p, 8)] == [24]
+
+
+def test_scaled_size():
+    f = Frame(24, 24, 30, 10, 3, 0, b"")
+    assert scaled(f, 48) == (48, 60, 20, 6)
+    assert scaled(f, 24) == (24, 30, 10, 3)
