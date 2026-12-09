@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+from pathlib import Path
+
+from conftest import make_xcursor
+
+from cursors.themes import default_size, find_themes, others, resolve, theme_sizes
+
+
+def make_theme(root: Path, theme_id: str, files: dict[str, str | None], index: str | None):
+    cursors = root / theme_id / "cursors"
+    cursors.mkdir(parents=True)
+    for name, target in files.items():
+        if target is None:
+            make_xcursor(cursors / name, [(24, 24, 24, 1, 1, 0)])
+        else:
+            (cursors / name).symlink_to(target)
+    if index is not None:
+        (root / theme_id / "index.theme").write_text(index)
+
+
+def by_id(root: Path):
+    return {t.id: t for t in find_themes([root])}
+
+
+def test_name_from_index_or_folder(tmp_path):
+    make_theme(tmp_path, "a", {"default": None}, "[Icon Theme]\nName=Alpha\n")
+    make_theme(tmp_path, "b", {"default": None}, None)
+    assert [t.name for t in find_themes([tmp_path])] == ["Alpha", "b"]
+
+
+def test_first_dir_wins(tmp_path):
+    u, s = tmp_path / "user", tmp_path / "sys"
+    make_theme(u, "x", {"default": None}, "[Icon Theme]\nName=User\n")
+    make_theme(s, "x", {"default": None}, "[Icon Theme]\nName=System\n")
+    assert [t.name for t in find_themes([u, s])] == ["User"]
+
+
+def test_folder_without_cursors_is_not_a_theme(tmp_path):
+    (tmp_path / "icons-only").mkdir()
+    assert find_themes([tmp_path, tmp_path / "missing"]) == []
+
+
+def test_resolve_alias(tmp_path):
+    make_theme(tmp_path, "t", {"hand2": None}, None)
+    b = by_id(tmp_path)
+    assert resolve(b["t"], "pointer", b).path.name == "hand2"
+
+
+def test_resolve_through_inherits_chain(tmp_path):
+    make_theme(tmp_path, "g", {"wait": None}, None)
+    make_theme(tmp_path, "p", {"default": None}, "[Icon Theme]\nInherits=g\n")
+    make_theme(tmp_path, "c", {"text": None}, "[Icon Theme]\nInherits=p\n")
+    b = by_id(tmp_path)
+    assert resolve(b["c"], "wait", b).theme.id == "g"
+
+
+def test_inherits_cycle_and_missing_parent(tmp_path):
+    make_theme(tmp_path, "a", {"default": None}, "[Icon Theme]\nInherits=ghost, b\n")
+    make_theme(tmp_path, "b", {"text": None}, "[Icon Theme]\nInherits=a\n")
+    b = by_id(tmp_path)
+    assert resolve(b["a"], "wait", b) is None
+    assert resolve(b["a"], "text", b).theme.id == "b"
+
+
+def test_broken_and_looping_links(tmp_path):
+    make_theme(tmp_path, "t", {"default": "missing", "loop1": "loop2", "loop2": "loop1"}, None)
+    b = by_id(tmp_path)
+    assert resolve(b["t"], "default", b) is None
+    assert others(b["t"], b) == []
+
+
+def test_others_skips_aliases_of_shown(tmp_path):
+    make_theme(
+        tmp_path,
+        "t",
+        {
+            "left_ptr": None,
+            "default": "left_ptr",
+            "e29285e634086352946a0e7090d73106": "left_ptr",
+            "pirate": None,
+        },
+        None,
+    )
+    b = by_id(tmp_path)
+    assert [p.name for p in others(b["t"], b)] == ["pirate"]
+
+
+def test_theme_sizes_skips_unreadable(tmp_path):
+    make_theme(tmp_path, "t", {"default": None}, None)
+    (tmp_path / "t" / "cursors" / "text").write_bytes(b"junk")
+    b = by_id(tmp_path)
+    assert theme_sizes(b["t"], b) == [24]
+
+
+def test_default_size():
+    assert default_size([24, 48]) == 24
+    assert default_size([24, 40]) == 40
+    assert default_size([16]) == 16
