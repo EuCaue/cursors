@@ -5,3 +5,7 @@
   background: var(--accent-bg-color);
   box-shadow: 0 0 0 1px var(--window-bg-color);
 }
+
+.theme-grid {
+  background: none;
+}

@@ -44,6 +44,10 @@ def search_dirs() -> list[Path]:
     return list(dict.fromkeys(dirs))
 
 
+def _unquote(value: str) -> str:
+    return value.strip().strip('"').strip()
+
+
 def _read_index(theme_dir: Path) -> tuple[str, tuple[str, ...]]:
     parser = configparser.ConfigParser(interpolation=None, strict=False)
     try:
@@ -51,8 +55,8 @@ def _read_index(theme_dir: Path) -> tuple[str, tuple[str, ...]]:
     except (configparser.Error, UnicodeDecodeError):
         return theme_dir.name, ()
     section = parser["Icon Theme"] if parser.has_section("Icon Theme") else {}
-    name = section.get("Name", "").strip() or theme_dir.name
-    inherits = tuple(i.strip() for i in section.get("Inherits", "").split(",") if i.strip())
+    name = _unquote(section.get("Name", "")) or theme_dir.name
+    inherits = tuple(_unquote(i) for i in section.get("Inherits", "").split(",") if _unquote(i))
     return name, inherits
 
 

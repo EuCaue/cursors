@@ -97,3 +97,9 @@ def test_default_size():
     assert default_size([24, 48]) == 24
     assert default_size([24, 40]) == 40
     assert default_size([16]) == 16
+
+
+def test_quoted_name_is_unquoted(tmp_path):
+    make_theme(tmp_path, "q", {"default": None}, '[Icon Theme]\nName="Quoted"\nInherits="a"\n')
+    (t,) = find_themes([tmp_path])
+    assert (t.name, t.inherits) == ("Quoted", ("a",))
