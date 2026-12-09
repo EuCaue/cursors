@@ -47,10 +47,11 @@ class CursorCell(Gtk.Box):
         self._dot.add_css_class("hotspot")
         overlay = Gtk.Overlay(child=self._picture, halign=Gtk.Align.CENTER)
         overlay.add_overlay(self._dot)
-        self._stage = Gtk.Box(valign=Gtk.Align.END, vexpand=True, halign=Gtk.Align.CENTER)
+        self._stage = Gtk.Box(halign=Gtk.Align.CENTER)
         self._stage.append(overlay)
 
-        self._name = Gtk.Label(label=label, wrap=True, justify=Gtk.Justification.CENTER)
+        self._name = Gtk.Label(label=label, wrap=True, justify=Gtk.Justification.CENTER,
+                               valign=Gtk.Align.START)
         self._name.set_max_width_chars(14)
         self._name.add_css_class("caption")
         self._note = Gtk.Label(visible=False, wrap=True, justify=Gtk.Justification.CENTER)
@@ -61,6 +62,8 @@ class CursorCell(Gtk.Box):
         self.append(self._stage)
         self.append(self._name)
         self.append(self._note)
+        self._note.set_vexpand(True)
+        self._note.set_valign(Gtk.Align.START)
         self.connect("map", lambda *_: self._start())
         self.connect("unmap", lambda *_: self._stop())
 
@@ -93,8 +96,9 @@ class CursorCell(Gtk.Box):
 
     def set_unreadable(self, error: Exception) -> None:
         print(f"cursors: {self._tooltip}: {error}", file=sys.stderr)
-        self._clear(_("Can't read"))
-        self.update_property([Gtk.AccessibleProperty.LABEL], [f"{self._label}, {_("Can't read")}"])
+        note = _("Can't read")
+        self._clear(note)
+        self.update_property([Gtk.AccessibleProperty.LABEL], [f"{self._label}, {note}"])
 
     def _clear(self, note: str) -> None:
         self._stop()

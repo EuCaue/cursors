@@ -1,8 +1,340 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 01:50-0300\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: data/io.github.eucaue.Cursors.desktop.in:2
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:33
+#: src/theme-page.ui:50 src/window.ui:6 src/window.ui:16
+msgid "Cursors"
+msgstr "Cursors"
+
+#: data/io.github.eucaue.Cursors.desktop.in:3
+msgid "Cursor Theme Viewer"
+msgstr "Visualizador de temas de cursor"
+
+#: data/io.github.eucaue.Cursors.desktop.in:4
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:7
+msgid "View installed cursor themes"
+msgstr "Veja os temas de cursor instalados"
+
+#: data/io.github.eucaue.Cursors.desktop.in:10
+msgid "cursor;theme;mouse;pointer;xcursor;"
+msgstr "cursor;tema;mouse;ponteiro;xcursor;"
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:9
+msgid ""
+"See every cursor of every installed theme, at every size the theme ships, "
+"with animations and the exact click point. A test area turns your real "
+"pointer into the theme's cursors."
+msgstr "Veja cada cursor de cada tema instalado, em todos os tamanhos que o tema traz, com animações e o ponto exato do clique. Uma área de teste transforma o seu ponteiro de verdade nos cursores do tema."
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:12
+msgid "caue"
+msgstr "caue"
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:20
+msgid "Every cursor of a theme with its click point"
+msgstr "Todos os cursores de um tema com o ponto de clique"
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:24
+msgid "All installed cursor themes"
+msgstr "Todos os temas de cursor instalados"
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:28
+msgid "Test area with the real pointer"
+msgstr "Área de teste com o ponteiro de verdade"
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:42
+msgid "First release."
+msgstr "Primeira versão."
+
+#: src/cursor_cell.py:15
+#, python-brace-format
+msgid "{name}, missing"
+msgstr "{name}, ausente"
+
+#: src/cursor_cell.py:17
+#, python-brace-format
+msgid "{text}, animated"
+msgstr "{text}, animado"
+
+#: src/cursor_cell.py:92
+msgid "Missing"
+msgstr "Ausente"
+
+#: src/cursor_cell.py:99 src/cursor_cell.py:100
+msgid "Can't read"
+msgstr "Não deu para ler"
+
+#. Translators: replace with your name, one per line
+#: src/main.py:42
+msgid "translator-credits"
+msgstr "caue"
+
+#: src/names.py:10 src/shortcuts-dialog.ui:7
+msgid "General"
+msgstr "Geral"
+
+#: src/names.py:15
+msgid "Drag and Drop"
+msgstr "Arrastar e soltar"
+
+#: src/names.py:19 src/test_scene.py:177
+msgid "Resize"
+msgstr "Redimensionar"
+
+#: src/names.py:24
+msgid "Zoom"
+msgstr "Zoom"
+
+#: src/names.py:27
+msgid "Other"
+msgstr "Outros"
+
+#: src/names.py:66
+msgid "Arrow"
+msgstr "Seta"
+
+#: src/names.py:67
+msgid "Context Menu"
+msgstr "Menu de contexto"
+
+#: src/names.py:68
+msgid "Help"
+msgstr "Ajuda"
+
+#: src/names.py:69
+msgid "Link"
+msgstr "Link"
+
+#: src/names.py:70
+msgid "Working in Background"
+msgstr "Trabalhando em segundo plano"
+
+#: src/names.py:71
+msgid "Busy"
+msgstr "Ocupado"
+
+#: src/names.py:72
+msgid "Cell"
+msgstr "Célula"
+
+#: src/names.py:73
+msgid "Precision"
+msgstr "Precisão"
+
+#: src/names.py:74
+msgid "Text"
+msgstr "Texto"
+
+#: src/names.py:75
+msgid "Vertical Text"
+msgstr "Texto vertical"
+
+#: src/names.py:76
+msgid "Make Shortcut"
+msgstr "Criar atalho"
+
+#: src/names.py:77
+msgid "Copy"
+msgstr "Copiar"
+
+#: src/names.py:78
+msgid "Move"
+msgstr "Mover"
+
+#: src/names.py:79
+msgid "Can't Drop Here"
+msgstr "Não pode soltar aqui"
+
+#: src/names.py:80
+msgid "Not Allowed"
+msgstr "Não permitido"
+
+#: src/names.py:81
+msgid "Grab"
+msgstr "Pegar"
+
+#: src/names.py:82
+msgid "Grabbing"
+msgstr "Segurando"
+
+#: src/names.py:83
+msgid "Scroll Any Direction"
+msgstr "Rolar em qualquer direção"
+
+#: src/names.py:84
+msgid "Resize Column"
+msgstr "Redimensionar coluna"
+
+#: src/names.py:85
+msgid "Resize Row"
+msgstr "Redimensionar linha"
+
+#: src/names.py:86
+msgid "Resize Top"
+msgstr "Redimensionar em cima"
+
+#: src/names.py:87
+msgid "Resize Right"
+msgstr "Redimensionar à direita"
+
+#: src/names.py:88
+msgid "Resize Bottom"
+msgstr "Redimensionar embaixo"
+
+#: src/names.py:89
+msgid "Resize Left"
+msgstr "Redimensionar à esquerda"
+
+#: src/names.py:90
+msgid "Resize Top Right"
+msgstr "Redimensionar canto superior direito"
+
+#: src/names.py:91
+msgid "Resize Top Left"
+msgstr "Redimensionar canto superior esquerdo"
+
+#: src/names.py:92
+msgid "Resize Bottom Right"
+msgstr "Redimensionar canto inferior direito"
+
+#: src/names.py:93
+msgid "Resize Bottom Left"
+msgstr "Redimensionar canto inferior esquerdo"
+
+#: src/names.py:94
+msgid "Resize Horizontally"
+msgstr "Redimensionar na horizontal"
+
+#: src/names.py:95
+msgid "Resize Vertically"
+msgstr "Redimensionar na vertical"
+
+#: src/names.py:96
+msgid "Resize Diagonally ↗"
+msgstr "Redimensionar na diagonal ↗"
+
+#: src/names.py:97
+msgid "Resize Diagonally ↖"
+msgstr "Redimensionar na diagonal ↖"
+
+#: src/names.py:98
+msgid "Zoom In"
+msgstr "Aproximar"
+
+#: src/names.py:99
+msgid "Zoom Out"
+msgstr "Afastar"
+
+#: src/shortcuts-dialog.ui:10
+msgid "Search Themes"
+msgstr "Buscar temas"
+
+#: src/shortcuts-dialog.ui:16
+msgid "Go Back"
+msgstr "Voltar"
+
+#: src/shortcuts-dialog.ui:22
+msgid "Show Main Menu"
+msgstr "Mostrar menu principal"
+
+#: src/shortcuts-dialog.ui:28
+msgid "Keyboard Shortcuts"
+msgstr "Atalhos de teclado"
+
+#: src/shortcuts-dialog.ui:34
+msgid "Close Window"
+msgstr "Fechar janela"
+
+#: src/shortcuts-dialog.ui:40
+msgid "Quit"
+msgstr "Sair"
+
+#: src/test_scene.py:46
+#, python-brace-format
+msgid "{name} (missing)"
+msgstr "{name} (ausente)"
+
+#: src/test_scene.py:123
+msgid ""
+"Select this text to feel the text cursor. Hover the link, the disabled "
+"button and the frame below to try the other cursors of this theme."
+msgstr "Selecione este texto para sentir o cursor de texto. Passe o mouse no link, no botão desativado e no quadro abaixo para testar os outros cursores do tema."
+
+#: src/test_scene.py:135
+msgid "Example link"
+msgstr "Link de exemplo"
+
+#: src/test_scene.py:137
+msgid "Disabled"
+msgstr "Desativado"
+
+#: src/test_scene.py:168
+msgid "Hover the edges and corners"
+msgstr "Passe o mouse nas bordas e cantos"
+
+#: src/theme-page.ui:31 src/window.ui:33
+msgid "Main Menu"
+msgstr "Menu principal"
+
+#: src/theme-page.ui:37 src/theme-page.ui:39
+msgid "Cursor Size"
+msgstr "Tamanho do cursor"
+
+#: src/theme-page.ui:77
+msgid "Test"
+msgstr "Teste"
+
+#: src/theme-page.ui:100 src/window.ui:136
+msgid "_Keyboard Shortcuts"
+msgstr "_Atalhos de teclado"
+
+#: src/theme-page.ui:104 src/window.ui:140
+msgid "_About Cursors"
+msgstr "_Sobre o Cursors"
+
+#: src/theme_page.py:39
+#, python-brace-format
+msgid "{size} px"
+msgstr "{size} px"
+
+#: src/theme_page.py:52
+#, python-brace-format
+msgid "From {theme}"
+msgstr "Vem de {theme}"
+
+#: src/window.py:72
+msgid "Cursor themes are read from:"
+msgstr "Os temas de cursor são lidos de:"
+
+#: src/window.ui:25
+msgid "Search"
+msgstr "Buscar"
+
+#: src/window.ui:46
+msgid "Search themes"
+msgstr "Buscar temas"
+
+#: src/window.ui:76
+msgid "No Cursor Themes"
+msgstr "Nenhum tema de cursor"
+
+#: src/window.ui:87
+msgid "No Results Found"
+msgstr "Nenhum resultado"
+
+#: src/window.ui:88
+msgid "Try a different search"
+msgstr "Tente outra busca"
+
+#: src/window.ui:111
+msgid "Cursor themes"
+msgstr "Temas de cursor"

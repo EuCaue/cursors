@@ -14,6 +14,20 @@
   <url type="homepage">https://github.com/eucaue/cursors</url>
   <url type="bugtracker">https://github.com/eucaue/cursors/issues</url>
   <launchable type="desktop-id">io.github.eucaue.Cursors.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/eucaue/cursors/main/screenshots/theme.png</image>
+      <caption>Every cursor of a theme with its click point</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/eucaue/cursors/main/screenshots/gallery.png</image>
+      <caption>All installed cursor themes</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/eucaue/cursors/main/screenshots/test.png</image>
+      <caption>Test area with the real pointer</caption>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <requires>
     <display_length compare="ge">360</display_length>

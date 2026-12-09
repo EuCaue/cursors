@@ -1,0 +1,348 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the cursors package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: cursors\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 01:50-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: data/io.github.eucaue.Cursors.desktop.in:2
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:33
+#: src/theme-page.ui:50 src/window.ui:6 src/window.ui:16
+msgid "Cursors"
+msgstr ""
+
+#: data/io.github.eucaue.Cursors.desktop.in:3
+msgid "Cursor Theme Viewer"
+msgstr ""
+
+#: data/io.github.eucaue.Cursors.desktop.in:4
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:7
+msgid "View installed cursor themes"
+msgstr ""
+
+#: data/io.github.eucaue.Cursors.desktop.in:10
+msgid "cursor;theme;mouse;pointer;xcursor;"
+msgstr ""
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:9
+msgid ""
+"See every cursor of every installed theme, at every size the theme ships, "
+"with animations and the exact click point. A test area turns your real "
+"pointer into the theme's cursors."
+msgstr ""
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:12
+msgid "caue"
+msgstr ""
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:20
+msgid "Every cursor of a theme with its click point"
+msgstr ""
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:24
+msgid "All installed cursor themes"
+msgstr ""
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:28
+msgid "Test area with the real pointer"
+msgstr ""
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:42
+msgid "First release."
+msgstr ""
+
+#: src/cursor_cell.py:15
+#, python-brace-format
+msgid "{name}, missing"
+msgstr ""
+
+#: src/cursor_cell.py:17
+#, python-brace-format
+msgid "{text}, animated"
+msgstr ""
+
+#: src/cursor_cell.py:92
+msgid "Missing"
+msgstr ""
+
+#: src/cursor_cell.py:99 src/cursor_cell.py:100
+msgid "Can't read"
+msgstr ""
+
+#. Translators: replace with your name, one per line
+#: src/main.py:42
+msgid "translator-credits"
+msgstr ""
+
+#: src/names.py:10 src/shortcuts-dialog.ui:7
+msgid "General"
+msgstr ""
+
+#: src/names.py:15
+msgid "Drag and Drop"
+msgstr ""
+
+#: src/names.py:19 src/test_scene.py:177
+msgid "Resize"
+msgstr ""
+
+#: src/names.py:24
+msgid "Zoom"
+msgstr ""
+
+#: src/names.py:27
+msgid "Other"
+msgstr ""
+
+#: src/names.py:66
+msgid "Arrow"
+msgstr ""
+
+#: src/names.py:67
+msgid "Context Menu"
+msgstr ""
+
+#: src/names.py:68
+msgid "Help"
+msgstr ""
+
+#: src/names.py:69
+msgid "Link"
+msgstr ""
+
+#: src/names.py:70
+msgid "Working in Background"
+msgstr ""
+
+#: src/names.py:71
+msgid "Busy"
+msgstr ""
+
+#: src/names.py:72
+msgid "Cell"
+msgstr ""
+
+#: src/names.py:73
+msgid "Precision"
+msgstr ""
+
+#: src/names.py:74
+msgid "Text"
+msgstr ""
+
+#: src/names.py:75
+msgid "Vertical Text"
+msgstr ""
+
+#: src/names.py:76
+msgid "Make Shortcut"
+msgstr ""
+
+#: src/names.py:77
+msgid "Copy"
+msgstr ""
+
+#: src/names.py:78
+msgid "Move"
+msgstr ""
+
+#: src/names.py:79
+msgid "Can't Drop Here"
+msgstr ""
+
+#: src/names.py:80
+msgid "Not Allowed"
+msgstr ""
+
+#: src/names.py:81
+msgid "Grab"
+msgstr ""
+
+#: src/names.py:82
+msgid "Grabbing"
+msgstr ""
+
+#: src/names.py:83
+msgid "Scroll Any Direction"
+msgstr ""
+
+#: src/names.py:84
+msgid "Resize Column"
+msgstr ""
+
+#: src/names.py:85
+msgid "Resize Row"
+msgstr ""
+
+#: src/names.py:86
+msgid "Resize Top"
+msgstr ""
+
+#: src/names.py:87
+msgid "Resize Right"
+msgstr ""
+
+#: src/names.py:88
+msgid "Resize Bottom"
+msgstr ""
+
+#: src/names.py:89
+msgid "Resize Left"
+msgstr ""
+
+#: src/names.py:90
+msgid "Resize Top Right"
+msgstr ""
+
+#: src/names.py:91
+msgid "Resize Top Left"
+msgstr ""
+
+#: src/names.py:92
+msgid "Resize Bottom Right"
+msgstr ""
+
+#: src/names.py:93
+msgid "Resize Bottom Left"
+msgstr ""
+
+#: src/names.py:94
+msgid "Resize Horizontally"
+msgstr ""
+
+#: src/names.py:95
+msgid "Resize Vertically"
+msgstr ""
+
+#: src/names.py:96
+msgid "Resize Diagonally ↗"
+msgstr ""
+
+#: src/names.py:97
+msgid "Resize Diagonally ↖"
+msgstr ""
+
+#: src/names.py:98
+msgid "Zoom In"
+msgstr ""
+
+#: src/names.py:99
+msgid "Zoom Out"
+msgstr ""
+
+#: src/shortcuts-dialog.ui:10
+msgid "Search Themes"
+msgstr ""
+
+#: src/shortcuts-dialog.ui:16
+msgid "Go Back"
+msgstr ""
+
+#: src/shortcuts-dialog.ui:22
+msgid "Show Main Menu"
+msgstr ""
+
+#: src/shortcuts-dialog.ui:28
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: src/shortcuts-dialog.ui:34
+msgid "Close Window"
+msgstr ""
+
+#: src/shortcuts-dialog.ui:40
+msgid "Quit"
+msgstr ""
+
+#: src/test_scene.py:46
+#, python-brace-format
+msgid "{name} (missing)"
+msgstr ""
+
+#: src/test_scene.py:123
+msgid ""
+"Select this text to feel the text cursor. Hover the link, the disabled "
+"button and the frame below to try the other cursors of this theme."
+msgstr ""
+
+#: src/test_scene.py:135
+msgid "Example link"
+msgstr ""
+
+#: src/test_scene.py:137
+msgid "Disabled"
+msgstr ""
+
+#: src/test_scene.py:168
+msgid "Hover the edges and corners"
+msgstr ""
+
+#: src/theme-page.ui:31 src/window.ui:33
+msgid "Main Menu"
+msgstr ""
+
+#: src/theme-page.ui:37 src/theme-page.ui:39
+msgid "Cursor Size"
+msgstr ""
+
+#: src/theme-page.ui:77
+msgid "Test"
+msgstr ""
+
+#: src/theme-page.ui:100 src/window.ui:136
+msgid "_Keyboard Shortcuts"
+msgstr ""
+
+#: src/theme-page.ui:104 src/window.ui:140
+msgid "_About Cursors"
+msgstr ""
+
+#: src/theme_page.py:39
+#, python-brace-format
+msgid "{size} px"
+msgstr ""
+
+#: src/theme_page.py:52
+#, python-brace-format
+msgid "From {theme}"
+msgstr ""
+
+#: src/window.py:72
+msgid "Cursor themes are read from:"
+msgstr ""
+
+#: src/window.ui:25
+msgid "Search"
+msgstr ""
+
+#: src/window.ui:46
+msgid "Search themes"
+msgstr ""
+
+#: src/window.ui:76
+msgid "No Cursor Themes"
+msgstr ""
+
+#: src/window.ui:87
+msgid "No Results Found"
+msgstr ""
+
+#: src/window.ui:88
+msgid "Try a different search"
+msgstr ""
+
+#: src/window.ui:111
+msgid "Cursor themes"
+msgstr ""

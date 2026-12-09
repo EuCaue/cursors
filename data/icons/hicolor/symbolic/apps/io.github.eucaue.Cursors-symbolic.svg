@@ -1,1 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M3 1v13l3.5-3.5 2.5 5 2-1-2.5-5H13z" fill="#222"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path d="M4 3v10.5l2.6-2.4 1.8 3.9 1.9-.9-1.8-3.8H12z" fill="#222222"/>
+  <circle cx="3" cy="2" r="2" fill="#222222"/>
+</svg>
