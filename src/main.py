@@ -14,7 +14,6 @@ from .themes import home_icons_hidden
 from .window import CursorsWindow
 
 APP_ID = "io.github.eucaue.Cursors"
-FLATSEAL_URL = "https://flathub.org/apps/com.github.tchx84.Flatseal"
 OVERRIDE_COMMAND = f"flatpak override --user --filesystem=~/.icons:ro {APP_ID}"
 
 
@@ -57,25 +56,21 @@ class CursorsApplication(Adw.Application):
         dialog = Adw.AlertDialog(
             heading=_("Themes in ~/.icons"),
             body=_(
-                "Cursors can't read this folder yet. In Flatseal, add ~/.icons:ro to "
-                "Filesystem › Other files, or run the command in a terminal. "
-                "Then restart Cursors."
+                "Cursors can't read this folder yet. Copy the command, run it in a "
+                "terminal, then restart Cursors."
             ),
             close_response="close",
-            default_response="flatseal",
+            default_response="copy",
         )
         dialog.add_response("close", _("_Close"))
         dialog.add_response("copy", _("C_opy Command"))
-        dialog.add_response("flatseal", _("_Get Flatseal"))
-        dialog.set_response_appearance("flatseal", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_response_appearance("copy", Adw.ResponseAppearance.SUGGESTED)
         dialog.connect("response", self._on_home_icons_response)
         dialog.present(self.props.active_window)
 
     def _on_home_icons_response(self, _dialog, response: str) -> None:
         window = self.props.active_window
-        if response == "flatseal":
-            Gtk.UriLauncher.new(FLATSEAL_URL).launch(window, None, None)
-        elif response == "copy" and window is not None:
+        if response == "copy" and window is not None:
             window.get_clipboard().set(OVERRIDE_COMMAND)
 
     def do_activate(self):

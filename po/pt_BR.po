@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 02:58-0300\n"
+"POT-Creation-Date: 2026-12-09 03:06-0300\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -10,7 +10,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: data/io.github.eucaue.Cursors.desktop.in:2
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:43
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:42
 #: src/theme-page.ui:56 src/window.ui:6 src/window.ui:16
 msgid "Cursors"
 msgstr "Cursors"
@@ -94,35 +94,29 @@ msgid "Unreadable"
 msgstr "Ilegível"
 
 #. Translators: replace with your name, one per line
-#: src/main.py:52
+#: src/main.py:51
 msgid "translator-credits"
 msgstr "caue"
 
-#: src/main.py:58
+#: src/main.py:57
 msgid "Themes in ~/.icons"
 msgstr "Temas em ~/.icons"
 
-#: src/main.py:60
+#: src/main.py:59
 msgid ""
-"Cursors can't read this folder yet. In Flatseal, add ~/.icons:ro to "
-"Filesystem › Other files, or run the command in a terminal. Then restart "
-"Cursors."
+"Cursors can't read this folder yet. Copy the command, run it in a terminal, "
+"then restart Cursors."
 msgstr ""
-"O Cursors ainda não consegue ler esta pasta. No Flatseal, adicione "
-"~/.icons:ro em Filesystem › Other files, ou rode o comando num terminal. "
-"Depois reinicie o Cursors."
+"O Cursors ainda não consegue ler esta pasta. Copie o comando, rode num "
+"terminal e reinicie o Cursors."
 
-#: src/main.py:67
+#: src/main.py:65
 msgid "_Close"
 msgstr "_Fechar"
 
-#: src/main.py:68
+#: src/main.py:66
 msgid "C_opy Command"
 msgstr "C_opiar comando"
-
-#: src/main.py:69
-msgid "_Get Flatseal"
-msgstr "_Obter o Flatseal"
 
 #: src/names.py:10 src/shortcuts-dialog.ui:7
 msgid "General"
