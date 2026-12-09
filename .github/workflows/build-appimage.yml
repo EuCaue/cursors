@@ -1,0 +1,22 @@
+name: Build AppImage
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  appimage:
+    name: AppImage
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: packaging/appimage/build.sh
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: cursors-appimage
+          path: dist/*.AppImage

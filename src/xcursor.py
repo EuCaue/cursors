@@ -123,6 +123,7 @@ def to_texture(frame: Frame, size: int | None = None):
     pixbuf = GdkPixbuf.Pixbuf.new_from_bytes(
         data, GdkPixbuf.Colorspace.RGB, True, 8, frame.width, frame.height, stride
     )
-    return Gdk.Texture.new_for_pixbuf(
-        pixbuf.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR)
-    )
+    resized = pixbuf.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR)
+    if resized is None:
+        raise MemoryError("could not scale cursor image")
+    return Gdk.Texture.new_for_pixbuf(resized)

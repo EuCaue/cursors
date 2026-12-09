@@ -1,0 +1,55 @@
+%global appid io.github.eucaue.Cursors
+
+Name:           cursors
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        View installed cursor themes
+License:        GPL-3.0-or-later
+URL:            https://github.com/eucaue/cursors
+Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+BuildArch:      noarch
+
+BuildRequires:  meson
+BuildRequires:  gettext
+BuildRequires:  desktop-file-utils
+BuildRequires:  appstream
+BuildRequires:  python3-devel
+BuildRequires:  gtk4-devel >= 4.10.0
+BuildRequires:  libadwaita-devel >= 1.8.0
+Requires:       python3-gobject
+Requires:       gtk4 >= 4.10.0
+Requires:       libadwaita >= 1.8.0
+
+%description
+See every cursor of every installed theme, at every size, with animations
+and the exact click point. A test area turns the real pointer into the
+theme's cursors.
+
+%prep
+%autosetup
+
+%build
+%meson
+%meson_build
+
+%install
+%meson_install
+%find_lang %{name}
+
+%check
+%meson_test
+
+%files -f %{name}.lang
+%license COPYING
+%doc README.md
+%{_bindir}/cursors
+%{_datadir}/%{name}/
+%{_datadir}/licenses/%{appid}/
+%{_datadir}/applications/%{appid}.desktop
+%{_metainfodir}/%{appid}.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/%{appid}.svg
+%{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
+
+%changelog
+* Wed Dec 09 2026 caue <souzacaue@proton.me> - 0.1.0-1
+- First release

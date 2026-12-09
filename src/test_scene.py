@@ -69,6 +69,7 @@ class _Area:
             self.timer = 0
 
     def _tick(self) -> bool:
+        assert self.frames
         self.index = (self.index + 1) % len(self.frames)
         self.widget.set_cursor(self.cursor(self.index))
         self.timer = 0

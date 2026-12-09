@@ -6,25 +6,31 @@
   <name>Cursors</name>
   <summary>View installed cursor themes</summary>
   <description>
-    <p>See every cursor of every installed theme, at every size the theme ships, with animations and the exact click point. A test area turns your real pointer into the theme's cursors.</p>
+    <p>See every cursor of every installed theme, with animations and the exact click point. Pick any size to see how the theme scales.</p>
+    <p>A test area turns your real pointer into the theme's cursors, so you can try a theme without applying it.</p>
   </description>
   <developer id="io.github.eucaue">
     <name>caue</name>
   </developer>
   <url type="homepage">https://github.com/eucaue/cursors</url>
   <url type="bugtracker">https://github.com/eucaue/cursors/issues</url>
+  <url type="vcs-browser">https://github.com/eucaue/cursors</url>
   <launchable type="desktop-id">io.github.eucaue.Cursors.desktop</launchable>
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1c4a80</color>
+  </branding>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/eucaue/cursors/main/screenshots/theme.png</image>
+      <image>https://raw.githubusercontent.com/eucaue/cursors/v0.1.0/screenshots/theme.png</image>
       <caption>Every cursor of a theme with its click point</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/eucaue/cursors/main/screenshots/gallery.png</image>
+      <image>https://raw.githubusercontent.com/eucaue/cursors/v0.1.0/screenshots/gallery.png</image>
       <caption>All installed cursor themes</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/eucaue/cursors/main/screenshots/test.png</image>
+      <image>https://raw.githubusercontent.com/eucaue/cursors/v0.1.0/screenshots/test.png</image>
       <caption>Test area with the real pointer</caption>
     </screenshot>
   </screenshots>
@@ -32,14 +38,14 @@
   <requires>
     <display_length compare="ge">360</display_length>
   </requires>
-  <supports>
+  <recommends>
     <control>pointing</control>
     <control>keyboard</control>
-  </supports>
+  </recommends>
   <releases>
     <release version="0.1.0" date="2026-12-09">
       <description>
-        <p>First release.</p>
+        <p>First release. Browse every installed cursor theme, see each cursor at any size with its click point and animation, and try the cursors with your own pointer.</p>
       </description>
     </release>
   </releases>

@@ -88,40 +88,27 @@ class CursorsWindow(Adw.ApplicationWindow):
         else:
             self.stack.set_visible_child_name("grid")
 
-    def _matches(self, item: ThemeItem) -> bool:
+    def _matches(self, item: GObject.Object) -> bool:
+        assert isinstance(item, ThemeItem)
         query = self.search_entry.get_text().strip().casefold()
         return not query or query in item.theme.name.casefold() or query in item.theme.id.casefold()
 
     def _setup_card(self, _factory, list_item: Gtk.ListItem) -> None:
-        samples = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, height_request=SAMPLE_SIZE)
-        for _i in SAMPLES:
-            samples.append(Gtk.Picture(can_shrink=False, visible=False))
-        name = Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=20)
-        name.add_css_class("heading")
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        for side in ("top", "bottom", "start", "end"):
-            getattr(card, f"set_margin_{side}")(18)
-        card.append(samples)
-        card.append(name)
-        frame = Gtk.Box(margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
-        frame.add_css_class("card")
-        frame.append(card)
-        card.set_hexpand(True)
-        list_item.set_child(frame)
+        list_item.set_child(ThemeCard())
 
     def _bind_card(self, _factory, list_item: Gtk.ListItem) -> None:
-        item: ThemeItem = list_item.get_item()
+        item = _item(list_item)
+        card = _card(list_item)
         item.bound = True
-        name = list_item.get_child().get_first_child().get_last_child()
-        name.set_label(item.theme.name)
-        name.set_tooltip_text(item.theme.name)
+        card.name.set_label(item.theme.name)
+        card.name.set_tooltip_text(item.theme.name)
         list_item.set_accessible_label(item.theme.name)
-        self._show_samples(list_item, [])
+        card.show_samples([])
         self._pool.submit(self._load_samples, list_item, item)
 
     def _unbind_card(self, _factory, list_item: Gtk.ListItem) -> None:
-        list_item.get_item().bound = False
-        self._show_samples(list_item, [])
+        _item(list_item).bound = False
+        _card(list_item).show_samples([])
 
     def _load_samples(self, list_item: Gtk.ListItem, item: ThemeItem) -> None:
         if not item.bound:
@@ -131,18 +118,13 @@ class CursorsWindow(Adw.ApplicationWindow):
 
     def _samples_loaded(self, list_item: Gtk.ListItem, item: ThemeItem, frames) -> bool:
         if item.bound and list_item.get_item() is item:
-            self._show_samples(list_item, [to_texture(f) for f in frames])
+            _card(list_item).show_samples([to_texture(f) for f in frames])
         return GLib.SOURCE_REMOVE
 
-    def _show_samples(self, list_item: Gtk.ListItem, textures: list[Gdk.Texture]) -> None:
-        samples = list_item.get_child().get_first_child().get_first_child()
-        for i, picture in enumerate(_children(samples)):
-            texture = textures[i] if i < len(textures) else None
-            picture.set_paintable(texture)
-            picture.set_visible(texture is not None)
-
     def _on_activate(self, _grid, position: int) -> None:
-        self.open_theme(self._filtered.get_item(position).theme)
+        item = self._filtered.get_item(position)
+        if isinstance(item, ThemeItem):
+            self.open_theme(item.theme)
 
     def open_theme(self, theme: Theme) -> None:
         from .theme_page import ThemePage
@@ -158,8 +140,36 @@ class CursorsWindow(Adw.ApplicationWindow):
             self.search_bar.set_search_mode(not self.search_bar.get_search_mode())
 
 
-def _children(widget: Gtk.Widget):
-    child = widget.get_first_child()
-    while child is not None:
-        yield child
-        child = child.get_next_sibling()
+class ThemeCard(Gtk.Box):
+    def __init__(self):
+        super().__init__(margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+        self.add_css_class("card")
+        self.pictures = [Gtk.Picture(can_shrink=False, visible=False) for _name in SAMPLES]
+        samples = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, height_request=SAMPLE_SIZE)
+        for picture in self.pictures:
+            samples.append(picture)
+        self.name = Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=20)
+        self.name.add_css_class("heading")
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, hexpand=True,
+                       margin_top=18, margin_bottom=18, margin_start=18, margin_end=18)
+        body.append(samples)
+        body.append(self.name)
+        self.append(body)
+
+    def show_samples(self, textures: list[Gdk.Texture]) -> None:
+        for i, picture in enumerate(self.pictures):
+            texture = textures[i] if i < len(textures) else None
+            picture.set_paintable(texture)
+            picture.set_visible(texture is not None)
+
+
+def _item(list_item: Gtk.ListItem) -> ThemeItem:
+    item = list_item.get_item()
+    assert isinstance(item, ThemeItem)
+    return item
+
+
+def _card(list_item: Gtk.ListItem) -> ThemeCard:
+    card = list_item.get_child()
+    assert isinstance(card, ThemeCard)
+    return card

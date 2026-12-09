@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  python:
+    name: Lint, typecheck and test
+    runs-on: ubuntu-latest
+    container: &container
+      image: ubuntu:26.04
+    steps:
+      - &checkout
+        name: Checkout
+        uses: actions/checkout@v4
+
+      - &native-deps
+        name: Install native dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git gcc meson ninja-build pkg-config gettext desktop-file-utils appstream \
+            python3-dev libcairo2-dev gobject-introspection libgirepository-2.0-dev \
+            libgtk-4-dev libadwaita-1-dev gir1.2-gtk-4.0 gir1.2-adw-1
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Python dependencies
+        run: uv sync --locked --group dev
+
+      - name: Lint
+        run: uv run --locked ruff check .
+
+      - name: Typecheck
+        run: uv run --locked pyright
+
+      - name: Test
+        run: uv run --locked pytest -q
+
+  meson:
+    name: Meson build and validate
+    runs-on: ubuntu-latest
+    container: *container
+    steps:
+      - *checkout
+      - *native-deps
+      - name: Build and validate
+        run: |
+          meson setup build
+          meson compile -C build
+          meson test -C build --print-errorlogs

@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+  flatpak:
+    uses: ./.github/workflows/build-flatpak.yml
+  rpm:
+    uses: ./.github/workflows/build-rpm.yml
+  deb:
+    uses: ./.github/workflows/build-deb.yml
+  appimage:
+    uses: ./.github/workflows/build-appimage.yml
+
+  release:
+    name: Draft release
+    needs: [ci, flatpak, rpm, deb, appimage]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up just
+        uses: extractions/setup-just@v2
+      - name: Write Flathub manifest
+        run: just flathub-manifest "${{ github.ref_name }}"
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            artifacts/**/*.flatpak
+            artifacts/**/*.rpm
+            artifacts/**/*.deb
+            artifacts/**/*.AppImage
+            dist/flathub/io.github.eucaue.Cursors.json

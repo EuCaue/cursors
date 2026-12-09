@@ -1,0 +1,7 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: cursors
+Source: https://github.com/eucaue/cursors
+
+Files: *
+Copyright: 2026 caue
+License: GPL-3.0+

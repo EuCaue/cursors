@@ -19,7 +19,8 @@ def accessible_label(label: str, frame: Frame | None, animated: bool, size: int 
 
 
 def animations_enabled() -> bool:
-    return Gtk.Settings.get_default().props.gtk_enable_animations
+    settings = Gtk.Settings.get_default()
+    return settings is None or settings.props.gtk_enable_animations
 
 
 def cursor_for(frame: Frame, size: int) -> Gdk.Cursor:

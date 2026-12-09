@@ -2,8 +2,9 @@ _build/
 build/
 _native/
 repo/
+dist/
 .flatpak-builder/
 __pycache__/
 .venv/
-scratch/
-.superpowers/
+*.flatpak
+*.AppImage

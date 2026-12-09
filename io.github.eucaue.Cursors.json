@@ -1,24 +1,35 @@
 {
-  "id": "io.github.eucaue.Cursors",
-  "runtime": "org.gnome.Platform",
-  "runtime-version": "51",
-  "sdk": "org.gnome.Sdk",
-  "command": "cursors",
-  "finish-args": [
-    "--share=ipc",
-    "--socket=fallback-x11",
-    "--socket=wayland",
-    "--device=dri",
-    "--filesystem=xdg-data/icons:ro",
-    "--filesystem=~/.icons:ro"
-  ],
-  "cleanup": ["/include", "/lib/pkgconfig", "/share/doc", "/share/man", "*.la", "*.a"],
-  "modules": [
-    {
-      "name": "cursors",
-      "buildsystem": "meson",
-      "builddir": true,
-      "sources": [{ "type": "dir", "path": "." }]
-    }
-  ]
+    "id": "io.github.eucaue.Cursors",
+    "runtime": "org.gnome.Platform",
+    "runtime-version": "51",
+    "sdk": "org.gnome.Sdk",
+    "command": "cursors",
+    "finish-args": [
+        "--share=ipc",
+        "--socket=fallback-x11",
+        "--socket=wayland",
+        "--device=dri",
+        "--filesystem=xdg-data/icons:ro"
+    ],
+    "cleanup": [
+        "/include",
+        "/lib/pkgconfig",
+        "/share/doc",
+        "/share/man",
+        "*.la",
+        "*.a"
+    ],
+    "modules": [
+        {
+            "name": "cursors",
+            "buildsystem": "meson",
+            "builddir": true,
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": "."
+                }
+            ]
+        }
+    ]
 }

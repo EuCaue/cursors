@@ -1,0 +1,35 @@
+name: Build RPM
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  rpm:
+    name: RPM
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:43
+    steps:
+      - name: Install dependencies
+        run: |
+          dnf install -y rpm-build rpmlint git meson gettext desktop-file-utils appstream \
+            python3-devel gtk4-devel libadwaita-devel
+          git config --global --add safe.directory '*'
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: |
+          VERSION=$(rpmspec -q --srpm --queryformat='%{version}' packaging/rpm/cursors.spec)
+          mkdir -p ~/rpmbuild/SOURCES
+          git archive --format=tar.gz --prefix="cursors-${VERSION}/" \
+            -o ~/rpmbuild/SOURCES/cursors-${VERSION}.tar.gz HEAD
+          rpmlint packaging/rpm/cursors.spec
+          rpmbuild -ba packaging/rpm/cursors.spec
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: cursors-rpm
+          path: |
+            ~/rpmbuild/RPMS/**/*.rpm
+            ~/rpmbuild/SRPMS/*.rpm

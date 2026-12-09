@@ -1,0 +1,68 @@
+#!/bin/sh
+# Builds dist/Cursors-<arch>.AppImage inside Ubuntu 26.04, so it runs on
+# hosts with glibc at least as new as that release's.
+set -eu
+
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ARCH=$(uname -m)
+
+if ! grep -qs 'VERSION_ID="26.04"' /etc/os-release || ! grep -qs '^ID=ubuntu' /etc/os-release; then
+    exec podman run --rm -v "$ROOT:/src:z" -w /src docker.io/library/ubuntu:26.04 packaging/appimage/build.sh
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends \
+    meson gettext desktop-file-utils appstream file curl ca-certificates \
+    python3 python3-gi libgtk-4-dev libadwaita-1-dev gir1.2-adw-1 gir1.2-gtk-4.0 >/dev/null
+
+WORK=$(mktemp -d)
+APPDIR=$WORK/AppDir
+meson setup "$WORK/build" --prefix=/usr >/dev/null
+meson install -C "$WORK/build" --destdir "$APPDIR" >/dev/null
+
+PY=$(python3 -c 'import sys; print(f"python{sys.version_info.major}.{sys.version_info.minor}")')
+LIBDIR=/usr/lib/$ARCH-linux-gnu
+
+cp -L "/usr/bin/$PY" "$APPDIR/usr/bin/python3"
+mkdir -p "$APPDIR/usr/lib/python3/dist-packages" "$APPDIR/usr/lib/girepository-1.0" \
+    "$APPDIR/usr/share/glib-2.0/schemas"
+cp -a "/usr/lib/$PY" "$APPDIR/usr/lib/"
+rm -rf "$APPDIR/usr/lib/$PY"/test "$APPDIR/usr/lib/$PY"/idlelib "$APPDIR/usr/lib/$PY"/tkinter \
+    "$APPDIR/usr/lib/$PY"/ensurepip "$APPDIR/usr/lib/$PY"/config-*
+find "$APPDIR/usr/lib/$PY" -name __pycache__ -prune -exec rm -rf {} +
+cp -a /usr/lib/python3/dist-packages/gi "$APPDIR/usr/lib/python3/dist-packages/"
+cp "$LIBDIR"/girepository-1.0/*.typelib "$APPDIR/usr/lib/girepository-1.0/"
+cp /usr/share/glib-2.0/schemas/org.gtk.gtk4.*.xml "$APPDIR/usr/share/glib-2.0/schemas/"
+glib-compile-schemas "$APPDIR/usr/share/glib-2.0/schemas"
+
+# meson wrote absolute /usr paths; the AppImage mounts somewhere else.
+sed -i \
+    -e "1s|.*|#!/usr/bin/env python3|" \
+    -e "s|^pkgdatadir = .*|pkgdatadir = os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', 'share', 'cursors')|" \
+    -e "s|^localedir = .*|localedir = os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', 'share', 'locale')|" \
+    "$APPDIR/usr/bin/cursors"
+
+cp "$ROOT/packaging/appimage/AppRun" "$APPDIR/AppRun"
+
+curl -fsSL -o "$WORK/linuxdeploy" \
+    "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-$ARCH.AppImage"
+chmod +x "$WORK/linuxdeploy"
+
+set --
+for lib in libgtk-4.so.1 libadwaita-1.so.0 libgirepository-2.0.so.0 libgraphene-1.0.so.0; do
+    set -- "$@" --library "$LIBDIR/$lib"
+done
+for so in "$APPDIR"/usr/lib/python3/dist-packages/gi/*.so "$APPDIR/usr/lib/$PY"/lib-dynload/*.so; do
+    set -- "$@" --deploy-deps-only "$so"
+done
+
+mkdir -p "$ROOT/dist"
+cd "$WORK"
+APPIMAGE_EXTRACT_AND_RUN=1 LDAI_OUTPUT="$ROOT/dist/Cursors-$ARCH.AppImage" ./linuxdeploy \
+    --appdir "$APPDIR" \
+    --executable "$APPDIR/usr/bin/python3" \
+    --desktop-file "$APPDIR/usr/share/applications/io.github.eucaue.Cursors.desktop" \
+    --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/io.github.eucaue.Cursors.svg" \
+    "$@" \
+    --output appimage

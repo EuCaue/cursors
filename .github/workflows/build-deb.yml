@@ -1,0 +1,32 @@
+name: Build DEB
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  deb:
+    name: DEB
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:26.04
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git ca-certificates devscripts equivs lintian
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cp -r packaging/debian debian
+          mk-build-deps -i -r -t "apt-get -y --no-install-recommends" debian/control
+          dpkg-buildpackage -us -uc -b
+          lintian ../cursors_*.deb
+          mkdir -p dist && cp ../cursors_*.deb dist/
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: cursors-deb
+          path: dist/*.deb

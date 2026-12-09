@@ -32,10 +32,40 @@ run-native: build-native
     "{{justfile_directory()}}/_native/bin/cursors"
 
 # Run unit tests
-# Needs: uv venv --system-site-packages .venv && uv pip install --python .venv/bin/python pytest ruff
 test:
-    .venv/bin/pytest
+    uv run --locked pytest
 
-# Lint Python sources
+# Lint and typecheck Python sources
 lint:
-    .venv/bin/ruff check src tests
+    uv run --locked ruff check .
+    uv run --locked pyright
+
+# Lint the Flatpak manifest with the Flathub linter
+lint-manifest manifest="io.github.eucaue.Cursors.json":
+    #!/usr/bin/env bash
+    set -eu
+    work=$(mktemp -d)
+    trap 'podman unshare rm -rf "$work"' EXIT
+    cp "{{manifest}}" "$work/io.github.eucaue.Cursors.json"
+    podman run --rm -v "$work:/work:U,z" -w /work ghcr.io/flathub-infra/flatpak-builder-lint:unprivileged manifest io.github.eucaue.Cursors.json
+
+# Lint the exported repo with the Flathub linter (run after build)
+# appstream-external-screenshot-url only shows locally: Flathub mirrors screenshots
+lint-repo:
+    podman run --rm -v "{{justfile_directory()}}/repo:/repo:ro,z" ghcr.io/flathub-infra/flatpak-builder-lint:unprivileged repo /repo
+
+# Write the Flathub manifest for a pushed release tag (e.g. just flathub-manifest v0.1.0)
+flathub-manifest tag:
+    git ls-remote --exit-code --tags origin "refs/tags/{{tag}}" > /dev/null
+    mkdir -p dist/flathub
+    jq --indent 4 --arg tag "{{tag}}" --arg commit "$(git rev-list -n1 '{{tag}}')" \
+        '(.modules[] | select(.name == "cursors") | .sources) = [{"type": "git", "url": "https://github.com/eucaue/cursors.git", "tag": $tag, "commit": $commit}]' \
+        io.github.eucaue.Cursors.json > dist/flathub/io.github.eucaue.Cursors.json
+
+# Build the AppImage into dist/
+appimage:
+    packaging/appimage/build.sh
+
+# Remove build output
+clean:
+    rm -rf _build build _native repo dist .flatpak-builder
