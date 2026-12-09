@@ -44,6 +44,27 @@ def search_dirs() -> list[Path]:
     return list(dict.fromkeys(dirs))
 
 
+def home_icons_allowed(flatpak_info: str) -> bool:
+    """Whether the sandbox described by /.flatpak-info can read ~/.icons."""
+    in_context = False
+    for line in flatpak_info.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            in_context = line == "[Context]"
+        elif in_context and line.startswith("filesystems="):
+            grants = {entry.split(":")[0] for entry in line.split("=", 1)[1].split(";")}
+            return bool(grants & {"~/.icons", "home", "host"})
+    return False
+
+
+def home_icons_hidden() -> bool:
+    """True inside a Flatpak that was not given access to ~/.icons."""
+    try:
+        return not home_icons_allowed(Path("/.flatpak-info").read_text(errors="replace"))
+    except OSError:
+        return False
+
+
 def _unquote(value: str) -> str:
     return value.strip().strip('"').strip()
 

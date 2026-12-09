@@ -145,3 +145,14 @@ def test_index_with_bad_bytes_uses_folder(tmp_path):
     (tmp_path / "t" / "index.theme").write_bytes(b"[Icon Theme]\nName=\xff\xfe\n")
     (t,) = find_themes([tmp_path])
     assert t.name in ("t", "��")
+
+
+def test_home_icons_allowed_reads_sandbox_filesystems():
+    from cursors.themes import home_icons_allowed
+
+    base = "[Application]\nname=x\n\n[Context]\nfilesystems=xdg-data/icons:ro;{}\n"
+    assert not home_icons_allowed(base.format(""))
+    assert home_icons_allowed(base.format("~/.icons:ro;"))
+    assert home_icons_allowed(base.format("home;"))
+    assert not home_icons_allowed(base.format("!home;"))
+    assert not home_icons_allowed("[Context]\nshared=ipc;\n")

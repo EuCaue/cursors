@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 02:26-0300\n"
+"POT-Creation-Date: 2026-12-09 02:58-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: data/io.github.eucaue.Cursors.desktop.in:2
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:33
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:43
 #: src/theme-page.ui:56 src/window.ui:6 src/window.ui:16
 msgid "Cursors"
 msgstr ""
@@ -95,8 +95,31 @@ msgid "Unreadable"
 msgstr ""
 
 #. Translators: replace with your name, one per line
-#: src/main.py:42
+#: src/main.py:52
 msgid "translator-credits"
+msgstr ""
+
+#: src/main.py:58
+msgid "Themes in ~/.icons"
+msgstr ""
+
+#: src/main.py:60
+msgid ""
+"Cursors can't read this folder yet. In Flatseal, add ~/.icons:ro to "
+"Filesystem › Other files, or run the command in a terminal. Then restart "
+"Cursors."
+msgstr ""
+
+#: src/main.py:67
+msgid "_Close"
+msgstr ""
+
+#: src/main.py:68
+msgid "C_opy Command"
+msgstr ""
+
+#: src/main.py:69
+msgid "_Get Flatseal"
 msgstr ""
 
 #: src/names.py:10 src/shortcuts-dialog.ui:7
@@ -107,7 +130,7 @@ msgstr ""
 msgid "Drag and Drop"
 msgstr ""
 
-#: src/names.py:19 src/test_scene.py:193
+#: src/names.py:19 src/test_scene.py:195
 msgid "Resize"
 msgstr ""
 
@@ -293,7 +316,7 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: src/test_scene.py:184
+#: src/test_scene.py:186
 msgid "Hover over the edges and corners"
 msgstr ""
 
@@ -301,7 +324,7 @@ msgstr ""
 msgid "Main Menu"
 msgstr ""
 
-#: src/theme-page.ui:24 src/theme_page.py:84 src/theme_page.py:86
+#: src/theme-page.ui:24 src/theme_page.py:87 src/theme_page.py:89
 msgid "Cursor Size"
 msgstr ""
 
@@ -310,10 +333,14 @@ msgid "Test"
 msgstr ""
 
 #: src/theme-page.ui:98 src/window.ui:136
+msgid "_Themes in ~/.icons…"
+msgstr ""
+
+#: src/theme-page.ui:103 src/window.ui:141
 msgid "_Keyboard Shortcuts"
 msgstr ""
 
-#: src/theme-page.ui:102 src/window.ui:140
+#: src/theme-page.ui:107 src/window.ui:145
 msgid "_About Cursors"
 msgstr ""
 
@@ -322,26 +349,30 @@ msgstr ""
 msgid "From {theme}"
 msgstr ""
 
-#: src/theme_page.py:88
+#: src/theme_page.py:91
 msgid "Sizes included in the theme. Other sizes are scaled."
 msgstr ""
 
-#: src/theme_page.py:96
+#: src/theme_page.py:99
 msgid "Theme Sizes"
 msgstr ""
 
-#: src/theme_page.py:99 src/theme_page.py:112
+#: src/theme_page.py:102 src/theme_page.py:129
 #, python-brace-format
 msgid "{size} px"
 msgstr ""
 
-#: src/theme_page.py:115
+#: src/theme_page.py:132
 #, python-brace-format
 msgid "Cursor Size, {size}"
 msgstr ""
 
 #: src/window.py:75
 msgid "Install cursor themes in one of these folders:"
+msgstr ""
+
+#: src/window.py:76
+msgid "Themes in ~/.icons need permission. See the main menu."
 msgstr ""
 
 #: src/window.ui:25

@@ -6,7 +6,7 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
-from .themes import Theme, find_themes, sample_frames, search_dirs
+from .themes import Theme, find_themes, home_icons_hidden, sample_frames, search_dirs
 from .xcursor import to_texture
 
 SAMPLES = ["default", "pointer", "text", "progress", "grab"]
@@ -73,6 +73,8 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._ready = True
         self.empty_page.set_description(
             "\n".join([_("Install cursor themes in one of these folders:"), *map(str, dirs)])
+            + ("\n\n" + _("Themes in ~/.icons need permission. See the main menu.")
+               if home_icons_hidden() else "")
         )
         self._store.splice(0, 0, [ThemeItem(t) for t in themes])
         self._update_stack()

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 02:26-0300\n"
+"POT-Creation-Date: 2026-12-09 02:58-0300\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -10,7 +10,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: data/io.github.eucaue.Cursors.desktop.in:2
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:33
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:43
 #: src/theme-page.ui:56 src/window.ui:6 src/window.ui:16
 msgid "Cursors"
 msgstr "Cursors"
@@ -94,9 +94,35 @@ msgid "Unreadable"
 msgstr "Ilegível"
 
 #. Translators: replace with your name, one per line
-#: src/main.py:42
+#: src/main.py:52
 msgid "translator-credits"
 msgstr "caue"
+
+#: src/main.py:58
+msgid "Themes in ~/.icons"
+msgstr "Temas em ~/.icons"
+
+#: src/main.py:60
+msgid ""
+"Cursors can't read this folder yet. In Flatseal, add ~/.icons:ro to "
+"Filesystem › Other files, or run the command in a terminal. Then restart "
+"Cursors."
+msgstr ""
+"O Cursors ainda não consegue ler esta pasta. No Flatseal, adicione "
+"~/.icons:ro em Filesystem › Other files, ou rode o comando num terminal. "
+"Depois reinicie o Cursors."
+
+#: src/main.py:67
+msgid "_Close"
+msgstr "_Fechar"
+
+#: src/main.py:68
+msgid "C_opy Command"
+msgstr "C_opiar comando"
+
+#: src/main.py:69
+msgid "_Get Flatseal"
+msgstr "_Obter o Flatseal"
 
 #: src/names.py:10 src/shortcuts-dialog.ui:7
 msgid "General"
@@ -106,7 +132,7 @@ msgstr "Geral"
 msgid "Drag and Drop"
 msgstr "Arrastar e soltar"
 
-#: src/names.py:19 src/test_scene.py:193
+#: src/names.py:19 src/test_scene.py:195
 msgid "Resize"
 msgstr "Redimensionar"
 
@@ -294,7 +320,7 @@ msgstr "Link de exemplo"
 msgid "Disabled"
 msgstr "Desativado"
 
-#: src/test_scene.py:184
+#: src/test_scene.py:186
 msgid "Hover over the edges and corners"
 msgstr "Passe o mouse nas bordas e cantos"
 
@@ -302,7 +328,7 @@ msgstr "Passe o mouse nas bordas e cantos"
 msgid "Main Menu"
 msgstr "Menu principal"
 
-#: src/theme-page.ui:24 src/theme_page.py:84 src/theme_page.py:86
+#: src/theme-page.ui:24 src/theme_page.py:87 src/theme_page.py:89
 msgid "Cursor Size"
 msgstr "Tamanho do cursor"
 
@@ -311,10 +337,14 @@ msgid "Test"
 msgstr "Teste"
 
 #: src/theme-page.ui:98 src/window.ui:136
+msgid "_Themes in ~/.icons…"
+msgstr "_Temas em ~/.icons…"
+
+#: src/theme-page.ui:103 src/window.ui:141
 msgid "_Keyboard Shortcuts"
 msgstr "_Atalhos de teclado"
 
-#: src/theme-page.ui:102 src/window.ui:140
+#: src/theme-page.ui:107 src/window.ui:145
 msgid "_About Cursors"
 msgstr "_Sobre o Cursors"
 
@@ -323,20 +353,20 @@ msgstr "_Sobre o Cursors"
 msgid "From {theme}"
 msgstr "Vem de {theme}"
 
-#: src/theme_page.py:88
+#: src/theme_page.py:91
 msgid "Sizes included in the theme. Other sizes are scaled."
 msgstr "Tamanhos incluídos no tema. Os outros são redimensionados."
 
-#: src/theme_page.py:96
+#: src/theme_page.py:99
 msgid "Theme Sizes"
 msgstr "Tamanhos do tema"
 
-#: src/theme_page.py:99 src/theme_page.py:112
+#: src/theme_page.py:102 src/theme_page.py:129
 #, python-brace-format
 msgid "{size} px"
 msgstr "{size} px"
 
-#: src/theme_page.py:115
+#: src/theme_page.py:132
 #, python-brace-format
 msgid "Cursor Size, {size}"
 msgstr "Tamanho do cursor, {size}"
@@ -344,6 +374,10 @@ msgstr "Tamanho do cursor, {size}"
 #: src/window.py:75
 msgid "Install cursor themes in one of these folders:"
 msgstr "Instale temas de cursor em uma destas pastas:"
+
+#: src/window.py:76
+msgid "Themes in ~/.icons need permission. See the main menu."
+msgstr "Temas em ~/.icons precisam de permissão. Veja o menu principal."
 
 #: src/window.ui:25
 msgid "Search"
