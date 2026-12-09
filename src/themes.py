@@ -28,8 +28,9 @@ def search_dirs() -> list[Path]:
     home = Path.home()
     if Path("/.flatpak-info").exists():
         # XDG_DATA_HOME points into the sandbox, so use the real path the manifest exposes.
-        # ~/.icons stays hidden: Flathub rejects that permission.
+        # ~/.icons is only visible after `flatpak override --filesystem=~/.icons:ro`.
         return [
+            home / ".icons",
             home / ".local/share/icons",
             Path("/run/host/usr/local/share/icons"),
             Path("/run/host/share/icons"),

@@ -8,6 +8,14 @@ View installed cursor themes on Linux: every cursor at any size, with animations
 
 Download the Flatpak, RPM, DEB or AppImage from the [releases](https://github.com/eucaue/cursors/releases).
 
+### Themes in `~/.icons` with the Flatpak
+
+The Flatpak reads `~/.local/share/icons` and the system folders. To also show themes from `~/.icons`, allow it once:
+
+```sh
+flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.Cursors
+```
+
 ## Build
 
 Needs meson, GTK 4.10 or newer, libadwaita 1.8 or newer and PyGObject.
