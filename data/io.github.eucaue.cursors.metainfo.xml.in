@@ -10,7 +10,7 @@
     <p>A test area turns your real pointer into the theme's cursors, so you can try a theme without applying it.</p>
   </description>
   <developer id="io.github.eucaue">
-    <name>caue</name>
+    <name translate="no">EuCaue</name>
   </developer>
   <url type="homepage">https://github.com/eucaue/cursors</url>
   <url type="bugtracker">https://github.com/eucaue/cursors/issues</url>

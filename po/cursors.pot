@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 03:06-0300\n"
+"POT-Creation-Date: 2026-12-09 03:08-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,8 +18,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: data/io.github.eucaue.cursors.desktop.in:2
-#: data/io.github.eucaue.cursors.metainfo.xml.in:6 src/main.py:42
-#: src/theme-page.ui:56 src/window.ui:6 src/window.ui:16
+#: data/io.github.eucaue.cursors.metainfo.xml.in:6 src/theme-page.ui:56
+#: src/window.ui:6 src/window.ui:16
 msgid "Cursors"
 msgstr ""
 
@@ -46,10 +46,6 @@ msgstr ""
 msgid ""
 "A test area turns your real pointer into the theme's cursors, so you can try "
 "a theme without applying it."
-msgstr ""
-
-#: data/io.github.eucaue.cursors.metainfo.xml.in:13
-msgid "caue"
 msgstr ""
 
 #: data/io.github.eucaue.cursors.metainfo.xml.in:26
@@ -94,26 +90,42 @@ msgstr ""
 msgid "Unreadable"
 msgstr ""
 
+#: src/main.py:46
+msgid "A GNOME app to view every cursor of your installed cursor themes."
+msgstr ""
+
 #. Translators: replace with your name, one per line
 #: src/main.py:51
 msgid "translator-credits"
 msgstr ""
 
+#: src/main.py:55
+msgid "Donate"
+msgstr ""
+
+#: src/main.py:56
+msgid "Flexa"
+msgstr ""
+
 #: src/main.py:57
+msgid "Quick Lofi"
+msgstr ""
+
+#: src/main.py:62
 msgid "Themes in ~/.icons"
 msgstr ""
 
-#: src/main.py:59
+#: src/main.py:64
 msgid ""
 "Cursors can't read this folder yet. Copy the command, run it in a terminal, "
 "then restart Cursors."
 msgstr ""
 
-#: src/main.py:65
+#: src/main.py:70
 msgid "_Close"
 msgstr ""
 
-#: src/main.py:66
+#: src/main.py:71
 msgid "C_opy Command"
 msgstr ""
 

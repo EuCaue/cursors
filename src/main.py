@@ -39,17 +39,22 @@ class CursorsApplication(Adw.Application):
 
     def _on_about(self, *_args) -> None:
         about = Adw.AboutDialog(
-            application_name=_("Cursors"),
+            application_name="Cursors",
             application_icon=APP_ID,
-            developer_name="caue",
+            developer_name="EuCaue",
             version=self.version,
+            comments=_("A GNOME app to view every cursor of your installed cursor themes."),
             website="https://github.com/eucaue/cursors",
             issue_url="https://github.com/eucaue/cursors/issues",
             license_type=Gtk.License.GPL_3_0,
-            copyright="© 2026 caue",
             # Translators: replace with your name, one per line
             translator_credits=_("translator-credits"),
+            developers=["EuCaue https://github.com/eucaue"],
+            copyright="© 2026 EuCaue",
         )
+        about.add_link(_("Donate"), "https://github.com/sponsors/eucaue")
+        about.add_link(_("Flexa"), "https://github.com/eucaue/flexa")
+        about.add_link(_("Quick Lofi"), "https://github.com/eucaue/quick-lofi")
         about.present(self.props.active_window)
 
     def _on_home_icons(self, *_args) -> None:
