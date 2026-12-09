@@ -29,7 +29,9 @@ class CursorCell(Gtk.Box):
     """One cursor: its image at the chosen size, a dot on the click point and its name."""
 
     def __init__(self, label: str, tooltip: str):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        super().__init__(
+            orientation=Gtk.Orientation.VERTICAL, spacing=6, accessible_role=Gtk.AccessibleRole.IMG
+        )
         self.set_size_request(96, -1)
         self.set_margin_top(6)
         self.set_margin_bottom(6)

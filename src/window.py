@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
-from .themes import Theme, find_themes, resolve, search_dirs
-from .xcursor import frames_for_size, read_frames, to_texture
+from .themes import Theme, find_themes, sample_frames, search_dirs
+from .xcursor import to_texture
 
 SAMPLES = ["default", "pointer", "text", "progress", "grab"]
 SAMPLE_SIZE = 32
@@ -16,7 +17,7 @@ class ThemeItem(GObject.Object):
     def __init__(self, theme: Theme):
         super().__init__()
         self.theme = theme
-        self.samples: list[Gdk.Texture] | None = None
+        self.bound = False  # read by loader threads to skip cards scrolled away
 
 
 @Gtk.Template(resource_path="/io/github/eucaue/Cursors/window.ui")
@@ -35,6 +36,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         super().__init__(**kwargs)
         self.by_id: dict[str, Theme] = {}
         self._ready = False
+        self._pool = ThreadPoolExecutor(max_workers=2)
         self._store = Gio.ListStore(item_type=ThemeItem)
         self._filter = Gtk.CustomFilter.new(self._matches)
         self._filtered = Gtk.FilterListModel(model=self._store, filter=self._filter)
@@ -43,6 +45,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         factory = Gtk.SignalListItemFactory()
         factory.connect("setup", self._setup_card)
         factory.connect("bind", self._bind_card)
+        factory.connect("unbind", self._unbind_card)
         self.grid.set_factory(factory)
         self.grid.set_model(Gtk.NoSelection(model=self._filtered))
         self.grid.connect("activate", self._on_activate)
@@ -108,31 +111,35 @@ class CursorsWindow(Adw.ApplicationWindow):
 
     def _bind_card(self, _factory, list_item: Gtk.ListItem) -> None:
         item: ThemeItem = list_item.get_item()
-        card = list_item.get_child().get_first_child()
-        samples, name = card.get_first_child(), card.get_last_child()
+        item.bound = True
+        name = list_item.get_child().get_first_child().get_last_child()
         name.set_label(item.theme.name)
         name.set_tooltip_text(item.theme.name)
         list_item.set_accessible_label(item.theme.name)
-        if item.samples is None:
-            item.samples = self._load_samples(item.theme)
-        pictures = list(_children(samples))
-        for i, picture in enumerate(pictures):
-            texture = item.samples[i] if i < len(item.samples) else None
+        self._show_samples(list_item, [])
+        self._pool.submit(self._load_samples, list_item, item)
+
+    def _unbind_card(self, _factory, list_item: Gtk.ListItem) -> None:
+        list_item.get_item().bound = False
+        self._show_samples(list_item, [])
+
+    def _load_samples(self, list_item: Gtk.ListItem, item: ThemeItem) -> None:
+        if not item.bound:
+            return
+        frames = sample_frames(item.theme, self.by_id, SAMPLES, SAMPLE_SIZE)
+        GLib.idle_add(self._samples_loaded, list_item, item, frames)
+
+    def _samples_loaded(self, list_item: Gtk.ListItem, item: ThemeItem, frames) -> bool:
+        if item.bound and list_item.get_item() is item:
+            self._show_samples(list_item, [to_texture(f) for f in frames])
+        return GLib.SOURCE_REMOVE
+
+    def _show_samples(self, list_item: Gtk.ListItem, textures: list[Gdk.Texture]) -> None:
+        samples = list_item.get_child().get_first_child().get_first_child()
+        for i, picture in enumerate(_children(samples)):
+            texture = textures[i] if i < len(textures) else None
             picture.set_paintable(texture)
             picture.set_visible(texture is not None)
-
-    def _load_samples(self, theme: Theme) -> list[Gdk.Texture]:
-        textures = []
-        for name in SAMPLES:
-            hit = resolve(theme, name, self.by_id)
-            if hit is None:
-                continue
-            try:
-                frame = frames_for_size(read_frames(hit.path), SAMPLE_SIZE)[0]
-            except (OSError, ValueError):
-                continue
-            textures.append(to_texture(frame))
-        return textures
 
     def _on_activate(self, _grid, position: int) -> None:
         self.open_theme(self._filtered.get_item(position).theme)

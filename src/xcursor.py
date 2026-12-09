@@ -35,6 +35,10 @@ def read_frames(path: Path) -> list[Frame]:
             pixels = data[pos + 36 : pos + 36 + width * height * 4]
             if not width or not height or len(pixels) != width * height * 4:
                 raise ValueError(f"truncated image in {path.name}")
+            if xhot > width or yhot > height:
+                raise ValueError(f"hotspot outside the image in {path.name}")
+            # GDK rejects a hotspot on the far edge; libXcursor allows it.
+            xhot, yhot = min(xhot, width - 1), min(yhot, height - 1)
             frames.append(Frame(size, width, height, xhot, yhot, delay, pixels))
     except struct.error as e:
         raise ValueError(f"truncated Xcursor file {path.name}") from e

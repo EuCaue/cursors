@@ -4,7 +4,14 @@ from pathlib import Path
 
 from conftest import make_xcursor
 
-from cursors.themes import default_size, find_themes, others, resolve, theme_sizes
+from cursors.themes import (
+    default_size,
+    find_themes,
+    others,
+    resolve,
+    sample_frames,
+    theme_sizes,
+)
 
 
 def make_theme(root: Path, theme_id: str, files: dict[str, str | None], index: str | None):
@@ -103,3 +110,21 @@ def test_quoted_name_is_unquoted(tmp_path):
     make_theme(tmp_path, "q", {"default": None}, '[Icon Theme]\nName="Quoted"\nInherits="a"\n')
     (t,) = find_themes([tmp_path])
     assert (t.name, t.inherits) == ("Quoted", ("a",))
+
+
+def test_unreadable_cursors_dir_gives_no_others(tmp_path):
+    make_theme(tmp_path, "t", {"default": None}, None)
+    b = by_id(tmp_path)
+    b["t"].cursors_dir.chmod(0)
+    try:
+        assert others(b["t"], b) == []
+    finally:
+        b["t"].cursors_dir.chmod(0o755)
+
+
+def test_sample_frames_skips_missing_and_unreadable(tmp_path):
+    make_theme(tmp_path, "t", {"default": None, "hand2": None}, None)
+    (tmp_path / "t" / "cursors" / "text").write_bytes(b"junk")
+    b = by_id(tmp_path)
+    frames = sample_frames(b["t"], b, ["default", "text", "pointer", "wait"], 32)
+    assert [f.size for f in frames] == [24, 24]

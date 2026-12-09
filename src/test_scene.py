@@ -34,6 +34,7 @@ class _Area:
         motion.connect("enter", lambda *_: self.start())
         motion.connect("leave", lambda *_: self.stop())
         widget.add_controller(motion)
+        widget.connect("unmap", lambda *_: self.stop())
 
     def set_frames(self, frames: list[Frame] | None) -> None:
         self.stop()

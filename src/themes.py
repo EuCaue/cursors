@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .names import ALIASES, SECTIONS
-from .xcursor import read_frames, sizes
+from .xcursor import Frame, frames_for_size, read_frames, sizes
 
 _MAX_DEPTH = 10
 
@@ -113,8 +113,12 @@ def others(theme: Theme, by_id: dict[str, Theme]) -> list[Path]:
         hit = resolve(theme, name, by_id)
         if hit is not None:
             shown.add(_real(hit.path))
+    try:
+        entries = sorted(theme.cursors_dir.iterdir())
+    except OSError:
+        return []
     result = []
-    for path in sorted(theme.cursors_dir.iterdir()):
+    for path in entries:
         real = _real(path)
         if real is not None and real.is_file() and real not in shown:
             result.append(path)
@@ -136,3 +140,19 @@ def theme_sizes(theme: Theme, by_id: dict[str, Theme]) -> list[int]:
 
 def default_size(available: list[int]) -> int:
     return min(available, key=lambda s: (abs(s - 32), -s))
+
+
+def sample_frames(
+    theme: Theme, by_id: dict[str, Theme], names: list[str], size: int
+) -> list[Frame]:
+    """First frame nearest `size` for each name the theme has. Safe off the main thread."""
+    frames = []
+    for name in names:
+        hit = resolve(theme, name, by_id)
+        if hit is None:
+            continue
+        try:
+            frames.append(frames_for_size(read_frames(hit.path), size)[0])
+        except (OSError, ValueError):
+            continue
+    return frames

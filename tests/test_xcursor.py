@@ -46,3 +46,13 @@ def test_truncated_raises(tmp_path):
     p.write_bytes(p.read_bytes()[:-10])
     with pytest.raises(ValueError):
         read_frames(p)
+
+
+def test_hotspot_outside_image_raises(tmp_path):
+    with pytest.raises(ValueError):
+        read_frames(make_xcursor(tmp_path / "h", [(24, 24, 24, 30, 0, 0)]))
+
+
+def test_hotspot_on_edge_is_clamped(tmp_path):
+    (f,) = read_frames(make_xcursor(tmp_path / "e", [(24, 24, 24, 24, 24, 0)]))
+    assert (f.xhot, f.yhot) == (23, 23)
