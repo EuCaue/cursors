@@ -72,7 +72,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self.by_id = {t.id: t for t in themes}
         self._ready = True
         self.empty_page.set_description(
-            _("Cursor themes are read from:") + "\n" + "\n".join(str(d) for d in dirs)
+            "\n".join([_("Install cursor themes in one of these folders:"), *map(str, dirs)])
         )
         self._store.splice(0, 0, [ThemeItem(t) for t in themes])
         self._update_stack()
@@ -144,7 +144,12 @@ class ThemeCard(Gtk.Box):
     def __init__(self):
         super().__init__(margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
         self.add_css_class("card")
-        self.pictures = [Gtk.Picture(can_shrink=False, visible=False) for _name in SAMPLES]
+        self.add_css_class("activatable")
+        self.pictures = [
+            Gtk.Picture(can_shrink=False, visible=False,
+                        accessible_role=Gtk.AccessibleRole.PRESENTATION)
+            for _name in SAMPLES
+        ]
         samples = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, height_request=SAMPLE_SIZE)
         for picture in self.pictures:
             samples.append(picture)

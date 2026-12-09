@@ -24,14 +24,14 @@ class ThemePage(Adw.NavigationPage):
     size_button: Gtk.MenuButton = Gtk.Template.Child()
     size_box: Gtk.Box = Gtk.Template.Child()
     sections_box: Gtk.Box = Gtk.Template.Child()
-    narrow_title: Adw.WindowTitle = Gtk.Template.Child()
+    page_title: Adw.WindowTitle = Gtk.Template.Child()
     test_bin: Adw.Bin = Gtk.Template.Child()
 
     def __init__(self, theme: Theme, by_id: dict[str, Theme]):
         super().__init__(title=theme.name)
         self.theme = theme
         self.by_id = by_id
-        self.narrow_title.set_title(theme.name)
+        self.page_title.set_title(theme.name)
         # Frames of one nominal size per file; other sizes are dropped when the size changes.
         self._frames: dict[tuple[Path, int], list[Frame] | Exception] = {}
         self._native: dict[Path, list[int] | Exception] = {}
@@ -85,34 +85,43 @@ class ThemePage(Adw.NavigationPage):
         spin = Gtk.SpinButton(adjustment=self._adjustment, numeric=True, halign=Gtk.Align.CENTER)
         spin.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor Size")])
         hint = Gtk.Label(
-            label=_("The theme draws these sizes. Other sizes are scaled."),
+            label=_("Sizes included in the theme. Other sizes are scaled."),
             wrap=True,
             max_width_chars=34,
             xalign=0,
         )
         hint.add_css_class("caption")
         hint.add_css_class("dim-label")
-        natives = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=8,
-                              column_spacing=6, row_spacing=6)
+        natives = Adw.ToggleGroup(halign=Gtk.Align.CENTER, visible=bool(self._sizes))
+        natives.update_property([Gtk.AccessibleProperty.LABEL], [_("Theme Sizes")])
         for native in self._sizes:
-            button = Gtk.Button(label=str(native))
-            button.add_css_class("flat")
-            button.update_property(
-                [Gtk.AccessibleProperty.LABEL], [_("{size} px").format(size=native)]
-            )
-            button.connect("clicked", lambda _b, n=native: self._adjustment.set_value(n))
-            natives.append(button)
-        for widget in (scale, spin, hint, natives):
+            natives.add(Adw.Toggle(name=str(native), label=str(native),
+                                   tooltip=_("{size} px").format(size=native)))
+        self._natives = natives
+        natives.connect("notify::active-name", self._on_native)
+        hint.set_visible(bool(self._sizes))
+        for widget in (scale, spin, natives, hint):
             self.size_box.append(widget)
         self._adjustment.connect(
             "value-changed", lambda adj: self.set_property("size", int(round(adj.get_value())))
         )
-        self.size_button.set_sensitive(bool(self._sizes))
         self._update_size_label()
         self.connect("notify::size", lambda *_: self._update_size_label())
 
     def _update_size_label(self) -> None:
-        self.size_button.set_label(_("{size} px").format(size=self.size))
+        label = _("{size} px").format(size=self.size)
+        self.size_button.set_label(label)
+        self.size_button.update_property(
+            [Gtk.AccessibleProperty.LABEL], [_("Cursor Size, {size}").format(size=label)]
+        )
+        name = str(self.size) if self.size in self._sizes else None
+        if self._natives.get_active_name() != name:
+            self._natives.set_active_name(name)
+
+    def _on_native(self, group: Adw.ToggleGroup, _pspec) -> None:
+        name = group.get_active_name()
+        if name is not None:
+            self._adjustment.set_value(int(name))
 
     def _add_section(self, title: str) -> Gtk.FlowBox:
         label = Gtk.Label(label=title, xalign=0, margin_top=12)
@@ -124,6 +133,7 @@ class ThemePage(Adw.NavigationPage):
             row_spacing=6,
             column_spacing=6,
         )
+        flow.add_css_class("plain")
         flow.update_property([Gtk.AccessibleProperty.LABEL], [title])
         self.sections_box.append(label)
         self.sections_box.append(flow)

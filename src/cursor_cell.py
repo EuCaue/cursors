@@ -90,11 +90,12 @@ class CursorCell(Gtk.Box):
         first = self._frames[0]
         tip = self._tooltip
         if first.size != size:
-            tip = _("{name} · scaled from {size} px").format(name=tip, size=first.size)
+            tip = _("{name} · Scaled from {size} px").format(name=tip, size=first.size)
         self.set_tooltip_text(tip)
         animated = len(self._frames) > 1
         self.update_property(
-            [Gtk.AccessibleProperty.LABEL], [accessible_label(self._label, first, animated, size)]
+            [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION],
+            [accessible_label(self._label, first, animated, size), note or tip],
         )
         self._show(0)
         if self.get_mapped():
@@ -108,7 +109,7 @@ class CursorCell(Gtk.Box):
 
     def set_unreadable(self, error: Exception) -> None:
         print(f"cursors: {self._tooltip}: {error}", file=sys.stderr)
-        note = _("Can't read")
+        note = _("Unreadable")
         self._clear(note)
         self.update_property([Gtk.AccessibleProperty.LABEL], [f"{self._label}, {note}"])
 

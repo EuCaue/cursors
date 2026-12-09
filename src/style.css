@@ -2,10 +2,14 @@
   min-width: 4px;
   min-height: 4px;
   border-radius: 50%;
-  background: var(--accent-bg-color);
-  box-shadow: 0 0 0 1px var(--window-bg-color);
+  background: white;
+  box-shadow: 0 0 0 1px black;
 }
 
 .theme-grid {
+  background: none;
+}
+
+flowbox.plain > flowboxchild {
   background: none;
 }

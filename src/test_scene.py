@@ -45,7 +45,7 @@ class _Area:
         self.widget.set_cursor(None)
         if self.caption is not None:
             label = _(LABELS[self.name])
-            self.caption.set_label(label if frames else _("{name} (missing)").format(name=label))
+            self.caption.set_label(label if frames else _("{name}, missing").format(name=label))
 
     def cursor(self, index: int) -> Gdk.Cursor | None:
         if not self.frames:
@@ -100,7 +100,6 @@ class TestScene(Gtk.Box):
         for side in ("top", "bottom", "start", "end"):
             getattr(scene, f"set_margin_{side}")(24)
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        card.add_css_class("card")
         card.append(scene)
         self._add(card, "default", None)
 
@@ -129,16 +128,19 @@ class TestScene(Gtk.Box):
         box.append(widget)
         box.append(caption)
         self._add(widget, name, caption)
+        caption.connect("notify::label", lambda c, _p: widget.update_property(
+            [Gtk.AccessibleProperty.LABEL], [c.get_label()]))
         return box
 
     def _text_row(self) -> Gtk.Widget:
         text = Gtk.Label(
             label=_(
-                "Select this text to feel the text cursor. Hover the link, the disabled "
-                "button and the frame below to try the other cursors of this theme."
+                "Hover over each item to try its cursor. Select this text to try the "
+                "text cursor."
             ),
             wrap=True,
             selectable=True,
+            focusable=False,
             xalign=0,
         )
         # A selectable label selects all of itself when it first takes focus.
@@ -146,7 +148,7 @@ class TestScene(Gtk.Box):
         return self._captioned(text, "text")
 
     def _controls_row(self) -> Gtk.Widget:
-        link = Gtk.LinkButton(label=_("Example link"), uri="https://example.org")
+        link = Gtk.LinkButton(label=_("Example Link"), uri="https://example.org")
         link.connect("activate-link", lambda *_: True)
         disabled = Gtk.Button(label=_("Disabled"), sensitive=False)
         # Insensitive widgets get no pointer events, so the cursor goes on a wrapper.
@@ -160,6 +162,8 @@ class TestScene(Gtk.Box):
 
         row = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
                           max_children_per_line=6, row_spacing=18, column_spacing=18)
+
+        row.add_css_class("plain")
         for widget, name in [
             (link, "pointer"),
             (disabled_box, "not-allowed"),
@@ -179,7 +183,7 @@ class TestScene(Gtk.Box):
         for r, names in enumerate(_RESIZE_GRID):
             for c, name in enumerate(names):
                 if name is None:
-                    inner = Gtk.Label(label=_("Hover the edges and corners"), wrap=True,
+                    inner = Gtk.Label(label=_("Hover over the edges and corners"), wrap=True,
                                       justify=Gtk.Justification.CENTER, hexpand=True,
                                       vexpand=True, height_request=120)
                     inner.add_css_class("dim-label")

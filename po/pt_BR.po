@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 01:58-0300\n"
+"POT-Creation-Date: 2026-12-09 02:26-0300\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -11,7 +11,7 @@ msgstr ""
 
 #: data/io.github.eucaue.Cursors.desktop.in:2
 #: data/io.github.eucaue.Cursors.metainfo.xml.in:6 src/main.py:33
-#: src/theme-page.ui:62 src/window.ui:6 src/window.ui:16
+#: src/theme-page.ui:56 src/window.ui:6 src/window.ui:16
 msgid "Cursors"
 msgstr "Cursors"
 
@@ -30,32 +30,47 @@ msgstr "cursor;tema;mouse;ponteiro;xcursor;"
 
 #: data/io.github.eucaue.Cursors.metainfo.xml.in:9
 msgid ""
-"See every cursor of every installed theme, at every size the theme ships, "
-"with animations and the exact click point. A test area turns your real "
-"pointer into the theme's cursors."
-msgstr "Veja cada cursor de cada tema instalado, em todos os tamanhos que o tema traz, com animações e o ponto exato do clique. Uma área de teste transforma o seu ponteiro de verdade nos cursores do tema."
+"See every cursor of every installed theme, with animations and the exact "
+"click point. Pick any size to see how the theme scales."
+msgstr ""
+"Veja todos os cursores de todos os temas instalados, com animações e o ponto "
+"exato de clique. Escolha qualquer tamanho para ver como o tema se ajusta."
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:12
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:10
+msgid ""
+"A test area turns your real pointer into the theme's cursors, so you can try "
+"a theme without applying it."
+msgstr ""
+"Uma área de teste troca o seu ponteiro pelos cursores do tema, para você "
+"experimentar um tema sem aplicá-lo."
+
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:13
 msgid "caue"
 msgstr "caue"
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:20
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:26
 msgid "Every cursor of a theme with its click point"
 msgstr "Todos os cursores de um tema com o ponto de clique"
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:24
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:30
 msgid "All installed cursor themes"
 msgstr "Todos os temas de cursor instalados"
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:28
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:34
 msgid "Test area with the real pointer"
 msgstr "Área de teste com o ponteiro de verdade"
 
-#: data/io.github.eucaue.Cursors.metainfo.xml.in:42
-msgid "First release."
-msgstr "Primeira versão."
+#: data/io.github.eucaue.Cursors.metainfo.xml.in:48
+msgid ""
+"First release. Browse every installed cursor theme, see each cursor at any "
+"size with its click point and animation, and try the cursors with your own "
+"pointer."
+msgstr ""
+"Primeira versão. Navegue por todos os temas de cursor instalados, veja cada "
+"cursor em qualquer tamanho com o ponto de clique e a animação, e experimente "
+"os cursores com o seu próprio ponteiro."
 
-#: src/cursor_cell.py:15
+#: src/cursor_cell.py:15 src/test_scene.py:48
 #, python-brace-format
 msgid "{name}, missing"
 msgstr "{name}, ausente"
@@ -65,18 +80,18 @@ msgstr "{name}, ausente"
 msgid "{text}, animated"
 msgstr "{text}, animado"
 
-#: src/cursor_cell.py:92
+#: src/cursor_cell.py:93
 #, python-brace-format
-msgid "{name} · scaled from {size} px"
-msgstr "{name} · redimensionado de {size} px"
+msgid "{name} · Scaled from {size} px"
+msgstr "{name} · Redimensionado de {size} px"
 
-#: src/cursor_cell.py:103
+#: src/cursor_cell.py:105
 msgid "Missing"
 msgstr "Ausente"
 
-#: src/cursor_cell.py:110
-msgid "Can't read"
-msgstr "Não deu para ler"
+#: src/cursor_cell.py:112
+msgid "Unreadable"
+msgstr "Ilegível"
 
 #. Translators: replace with your name, one per line
 #: src/main.py:42
@@ -91,7 +106,7 @@ msgstr "Geral"
 msgid "Drag and Drop"
 msgstr "Arrastar e soltar"
 
-#: src/names.py:19 src/test_scene.py:190
+#: src/names.py:19 src/test_scene.py:193
 msgid "Resize"
 msgstr "Redimensionar"
 
@@ -263,46 +278,43 @@ msgstr "Fechar janela"
 msgid "Quit"
 msgstr "Sair"
 
-#: src/test_scene.py:48
-#, python-brace-format
-msgid "{name} (missing)"
-msgstr "{name} (ausente)"
-
-#: src/test_scene.py:136
+#: src/test_scene.py:138
 msgid ""
-"Select this text to feel the text cursor. Hover the link, the disabled "
-"button and the frame below to try the other cursors of this theme."
-msgstr "Selecione este texto para sentir o cursor de texto. Passe o mouse no link, no botão desativado e no quadro abaixo para testar os outros cursores do tema."
+"Hover over each item to try its cursor. Select this text to try the text "
+"cursor."
+msgstr ""
+"Passe o mouse em cada item para experimentar o cursor dele. Selecione este "
+"texto para experimentar o cursor de texto."
 
-#: src/test_scene.py:148
-msgid "Example link"
+#: src/test_scene.py:151
+msgid "Example Link"
 msgstr "Link de exemplo"
 
-#: src/test_scene.py:150
+#: src/test_scene.py:153
 msgid "Disabled"
 msgstr "Desativado"
 
-#: src/test_scene.py:181
-msgid "Hover the edges and corners"
+#: src/test_scene.py:184
+msgid "Hover over the edges and corners"
 msgstr "Passe o mouse nas bordas e cantos"
 
-#: src/theme-page.ui:31 src/window.ui:33
+#: src/theme-page.ui:17 src/window.ui:33
 msgid "Main Menu"
 msgstr "Menu principal"
 
-#: src/theme-page.ui:38 src/theme_page.py:84 src/theme_page.py:86
+#: src/theme-page.ui:24 src/theme_page.py:84 src/theme_page.py:86
 msgid "Cursor Size"
 msgstr "Tamanho do cursor"
 
-#: src/theme-page.ui:89
+#: src/theme-page.ui:83
 msgid "Test"
 msgstr "Teste"
 
-#: src/theme-page.ui:112 src/window.ui:136
+#: src/theme-page.ui:98 src/window.ui:136
 msgid "_Keyboard Shortcuts"
 msgstr "_Atalhos de teclado"
 
-#: src/theme-page.ui:116 src/window.ui:140
+#: src/theme-page.ui:102 src/window.ui:140
 msgid "_About Cursors"
 msgstr "_Sobre o Cursors"
 
@@ -312,17 +324,26 @@ msgid "From {theme}"
 msgstr "Vem de {theme}"
 
 #: src/theme_page.py:88
-msgid "The theme draws these sizes. Other sizes are scaled."
-msgstr "O tema desenha estes tamanhos. Os outros são redimensionados."
+msgid "Sizes included in the theme. Other sizes are scaled."
+msgstr "Tamanhos incluídos no tema. Os outros são redimensionados."
 
-#: src/theme_page.py:101 src/theme_page.py:115
+#: src/theme_page.py:96
+msgid "Theme Sizes"
+msgstr "Tamanhos do tema"
+
+#: src/theme_page.py:99 src/theme_page.py:112
 #, python-brace-format
 msgid "{size} px"
 msgstr "{size} px"
 
+#: src/theme_page.py:115
+#, python-brace-format
+msgid "Cursor Size, {size}"
+msgstr "Tamanho do cursor, {size}"
+
 #: src/window.py:75
-msgid "Cursor themes are read from:"
-msgstr "Os temas de cursor são lidos de:"
+msgid "Install cursor themes in one of these folders:"
+msgstr "Instale temas de cursor em uma destas pastas:"
 
 #: src/window.ui:25
 msgid "Search"
