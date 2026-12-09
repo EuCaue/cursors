@@ -1,0 +1,215 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+from collections.abc import Callable
+from gettext import gettext as _
+from pathlib import Path
+
+from gi.repository import Adw, Gdk, GLib, GObject, Gtk
+
+from .cursor_cell import animations_enabled, cursor_for
+from .names import LABELS
+from .themes import Theme, resolve
+from .xcursor import Frame, frames_for_size
+
+_BORDER = 12
+_RESIZE_GRID = [
+    ["nw-resize", "n-resize", "ne-resize"],
+    ["w-resize", None, "e-resize"],
+    ["sw-resize", "s-resize", "se-resize"],
+]
+
+
+class _Area:
+    """A widget whose pointer becomes one theme cursor, animated while hovered."""
+
+    def __init__(self, widget: Gtk.Widget, name: str, caption: Gtk.Label | None):
+        self.widget = widget
+        self.name = name
+        self.caption = caption
+        self.frames: list[Frame] | None = None
+        self.cursors: list[tuple[Gdk.Cursor, int]] = []
+        self.index = 0
+        self.timer = 0
+        motion = Gtk.EventControllerMotion()
+        motion.connect("enter", lambda *_: self.start())
+        motion.connect("leave", lambda *_: self.stop())
+        widget.add_controller(motion)
+
+    def set_frames(self, frames: list[Frame] | None) -> None:
+        self.stop()
+        self.frames = frames
+        self.cursors = [(cursor_for(f), f.delay) for f in frames] if frames else []
+        self.index = 0
+        self.widget.set_cursor(self.cursors[0][0] if self.cursors else None)
+        if self.caption is not None:
+            label = _(LABELS[self.name])
+            self.caption.set_label(label if frames else _("{name} (missing)").format(name=label))
+
+    def start(self) -> None:
+        if self.timer or len(self.cursors) < 2 or not animations_enabled():
+            return
+        self.timer = GLib.timeout_add(max(self.cursors[self.index][1], 16), self._tick)
+
+    def stop(self) -> None:
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+
+    def _tick(self) -> bool:
+        self.index = (self.index + 1) % len(self.cursors)
+        self.widget.set_cursor(self.cursors[self.index][0])
+        self.timer = 0
+        self.start()
+        return GLib.SOURCE_REMOVE
+
+
+class TestScene(Gtk.Box):
+    """Real widgets that switch the pointer to the theme's cursors."""
+
+    __gtype_name__ = "CursorsTestScene"
+
+    size = GObject.Property(type=int, default=32)
+
+    def __init__(
+        self,
+        theme: Theme,
+        by_id: dict[str, Theme],
+        read: Callable[[Path], list[Frame] | Exception],
+    ):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self._theme = theme
+        self._by_id = by_id
+        self._read = read
+        self._areas: list[_Area] = []
+
+        scene = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        for side in ("top", "bottom", "start", "end"):
+            getattr(scene, f"set_margin_{side}")(24)
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        card.add_css_class("card")
+        card.append(scene)
+        self._add(card, "default", None)
+
+        scene.append(self._text_row())
+        scene.append(self._controls_row())
+        scene.append(self._window_row())
+
+        clamp = Adw.Clamp(maximum_size=800, child=card, margin_top=18, margin_bottom=18,
+                          margin_start=12, margin_end=12)
+        scroller = Gtk.ScrolledWindow(child=clamp, vexpand=True,
+                                      hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.append(scroller)
+        self.connect("notify::size", lambda *_: self._apply())
+        self._apply()
+
+    def _add(self, widget: Gtk.Widget, name: str, caption: Gtk.Label | None) -> _Area:
+        area = _Area(widget, name, caption)
+        self._areas.append(area)
+        return area
+
+    def _captioned(self, widget: Gtk.Widget, name: str) -> Gtk.Box:
+        caption = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        caption.add_css_class("caption")
+        caption.add_css_class("dim-label")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.CENTER)
+        box.append(widget)
+        box.append(caption)
+        self._add(widget, name, caption)
+        return box
+
+    def _text_row(self) -> Gtk.Widget:
+        text = Gtk.Label(
+            label=_(
+                "Select this text to feel the text cursor. Hover the link, the disabled "
+                "button and the frame below to try the other cursors of this theme."
+            ),
+            wrap=True,
+            selectable=True,
+            xalign=0,
+        )
+        # A selectable label selects all of itself when it first takes focus.
+        text.connect("map", lambda label: GLib.idle_add(label.select_region, 0, 0))
+        return self._captioned(text, "text")
+
+    def _controls_row(self) -> Gtk.Widget:
+        link = Gtk.LinkButton(label=_("Example link"), uri="https://example.org")
+        link.connect("activate-link", lambda *_: True)
+        disabled = Gtk.Button(label=_("Disabled"), sensitive=False)
+        # Insensitive widgets get no pointer events, so the cursor goes on a wrapper.
+        disabled_box = Gtk.Box(halign=Gtk.Align.CENTER)
+        disabled_box.append(disabled)
+        help_icon = Gtk.Image(icon_name="help-about-symbolic", pixel_size=32)
+        spinner = Adw.Spinner(width_request=32, height_request=32)
+        cell_box = Gtk.Box(width_request=64, height_request=32)
+        cell_box.add_css_class("card")
+        cross = Gtk.Image(icon_name="find-location-symbolic", pixel_size=32)
+
+        row = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                          max_children_per_line=6, row_spacing=18, column_spacing=18)
+        for widget, name in [
+            (link, "pointer"),
+            (disabled_box, "not-allowed"),
+            (help_icon, "help"),
+            (spinner, "progress"),
+            (cell_box, "cell"),
+            (cross, "crosshair"),
+        ]:
+            row.append(self._captioned(widget, name))
+        for child in _children(row):
+            child.set_focusable(False)
+        return row
+
+    def _window_row(self) -> Gtk.Widget:
+        grid = Gtk.Grid(hexpand=True)
+        grid.add_css_class("card")
+        for r, names in enumerate(_RESIZE_GRID):
+            for c, name in enumerate(names):
+                if name is None:
+                    inner = Gtk.Label(label=_("Hover the edges and corners"), wrap=True,
+                                      justify=Gtk.Justification.CENTER, hexpand=True,
+                                      vexpand=True, height_request=120)
+                    inner.add_css_class("dim-label")
+                    grid.attach(inner, c, r, 1, 1)
+                    continue
+                edge = Gtk.Box(width_request=_BORDER, height_request=_BORDER)
+                grid.attach(edge, c, r, 1, 1)
+                self._add(edge, name, None)
+        caption = Gtk.Label(label=_("Resize"))
+        caption.add_css_class("caption")
+        caption.add_css_class("dim-label")
+        frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        frame.append(grid)
+        frame.append(caption)
+
+        handle = Gtk.Image(icon_name="list-drag-handle-symbolic", pixel_size=32)
+        handle_box = self._captioned(handle, "grab")
+        grab_area = self._areas[-1]
+        grabbing = self._add(Gtk.Box(), "grabbing", None)
+        press = Gtk.GestureClick()
+        press.connect("pressed", lambda *_: handle.set_cursor(
+            grabbing.cursors[0][0] if grabbing.cursors else None))
+        press.connect("released", lambda *_: grab_area.set_frames(grab_area.frames))
+        handle.add_controller(press)
+
+        row = Gtk.Box(spacing=24)
+        row.append(frame)
+        row.append(handle_box)
+        frame.set_hexpand(True)
+        return row
+
+    def _apply(self) -> None:
+        for area in self._areas:
+            frames = None
+            hit = resolve(self._theme, area.name, self._by_id)
+            if hit is not None:
+                read = self._read(hit.path)
+                if not isinstance(read, Exception):
+                    frames = frames_for_size(read, self.size)
+            area.set_frames(frames)
+
+
+def _children(widget: Gtk.Widget):
+    child = widget.get_first_child()
+    while child is not None:
+        yield child
+        child = child.get_next_sibling()
