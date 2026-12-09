@@ -20,7 +20,7 @@ Depends: ${misc:Depends},
          python3,
          python3-gi,
          gir1.2-gtk-4.0,
-         gir1.2-adw-1,
+         gir1.2-adw-1 (>= 1.8.0),
          libadwaita-1-0 (>= 1.8.0)
 Description: View installed cursor themes
  See every cursor of every installed theme, at every size, with

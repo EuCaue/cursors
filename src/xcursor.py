@@ -95,11 +95,10 @@ def scaled(frame: Frame, size: int) -> tuple[int, int, int, int]:
     if size == frame.size:
         return frame.width, frame.height, frame.xhot, frame.yhot
     factor = size / frame.size
-    return (
-        max(1, round(frame.width * factor)),
-        max(1, round(frame.height * factor)),
-        round(frame.xhot * factor),
-        round(frame.yhot * factor),
+    width = max(1, round(frame.width * factor))
+    height = max(1, round(frame.height * factor))
+    return width, height, min(round(frame.xhot * factor), width - 1), min(
+        round(frame.yhot * factor), height - 1
     )
 
 
@@ -126,4 +125,10 @@ def to_texture(frame: Frame, size: int | None = None):
     resized = pixbuf.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR)
     if resized is None:
         raise MemoryError("could not scale cursor image")
-    return Gdk.Texture.new_for_pixbuf(resized)
+    return Gdk.MemoryTexture.new(
+        width,
+        height,
+        Gdk.MemoryFormat.R8G8B8A8 if resized.get_has_alpha() else Gdk.MemoryFormat.R8G8B8,
+        resized.read_pixel_bytes(),
+        resized.get_rowstride(),
+    )

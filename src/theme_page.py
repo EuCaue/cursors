@@ -3,7 +3,7 @@
 from gettext import gettext as _
 from pathlib import Path
 
-from gi.repository import Adw, GObject, Gtk
+from gi.repository import Adw, GLib, GObject, Gtk
 
 from .cursor_cell import CursorCell
 from .names import LABELS, OTHERS_TITLE, SECTIONS
@@ -66,6 +66,9 @@ class ThemePage(Adw.NavigationPage):
 
     def set_size(self, size: int) -> None:
         self._adjustment.set_value(size)
+        if self._pending:
+            GLib.source_remove(self._pending)
+            self._commit_size()
 
     def _build_size_picker(self) -> None:
         if self._sizes:
@@ -102,19 +105,33 @@ class ThemePage(Adw.NavigationPage):
         hint.set_visible(bool(self._sizes))
         for widget in (scale, spin, natives, hint):
             self.size_box.append(widget)
-        self._adjustment.connect(
-            "value-changed", lambda adj: self.set_property("size", int(round(adj.get_value())))
-        )
+        self._pending = 0
+        self._adjustment.connect("value-changed", self._on_size_changed)
         self._update_size_label()
-        self.connect("notify::size", lambda *_: self._update_size_label())
+
+    def _on_size_changed(self, adjustment: Gtk.Adjustment) -> None:
+        self._update_size_label()
+        if self._pending:
+            GLib.source_remove(self._pending)
+        # Reloading every cell on each slider step makes dragging stutter.
+        self._pending = GLib.timeout_add(120, self._commit_size)
+
+    def _commit_size(self) -> bool:
+        self._pending = 0
+        self.size = self._current_size()
+        return GLib.SOURCE_REMOVE
+
+    def _current_size(self) -> int:
+        return int(round(self._adjustment.get_value()))
 
     def _update_size_label(self) -> None:
-        label = _("{size} px").format(size=self.size)
+        size = self._current_size()
+        label = _("{size} px").format(size=size)
         self.size_button.set_label(label)
         self.size_button.update_property(
             [Gtk.AccessibleProperty.LABEL], [_("Cursor Size, {size}").format(size=label)]
         )
-        name = str(self.size) if self.size in self._sizes else None
+        name = str(size) if size in self._sizes else None
         if self._natives.get_active_name() != name:
             self._natives.set_active_name(name)
 

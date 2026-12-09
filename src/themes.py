@@ -26,20 +26,20 @@ class Resolved:
 
 def search_dirs() -> list[Path]:
     home = Path.home()
-    dirs = [home / ".icons"]
     if Path("/.flatpak-info").exists():
         # XDG_DATA_HOME points into the sandbox, so use the real path the manifest exposes.
-        dirs += [
+        # ~/.icons stays hidden: Flathub rejects that permission.
+        return [
             home / ".local/share/icons",
             Path("/run/host/usr/local/share/icons"),
             Path("/run/host/share/icons"),
             Path("/run/host/usr/share/icons"),
         ]
-    else:
-        data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
-        data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
-        dirs += [data_home / "icons", Path("/usr/local/share/icons"), Path("/usr/share/icons")]
-        dirs += [Path(d) / "icons" for d in data_dirs.split(":") if d]
+    data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
+    data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    dirs = [home / ".icons", data_home / "icons"]
+    dirs += [Path("/usr/local/share/icons"), Path("/usr/share/icons")]
+    dirs += [Path(d) / "icons" for d in data_dirs.split(":") if d]
     return list(dict.fromkeys(dirs))
 
 

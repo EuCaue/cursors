@@ -23,4 +23,4 @@ jobs:
         with:
           bundle: cursors.flatpak
           manifest-path: io.github.eucaue.Cursors.json
-          cache-key: flatpak-${{ github.sha }}
+          cache-key: flatpak-${{ hashFiles('io.github.eucaue.Cursors.json') }}

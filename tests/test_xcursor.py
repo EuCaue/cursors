@@ -74,3 +74,18 @@ def test_scaled_size():
     f = Frame(24, 24, 30, 10, 3, 0, b"")
     assert scaled(f, 48) == (48, 60, 20, 6)
     assert scaled(f, 24) == (24, 30, 10, 3)
+
+
+def test_scaled_hotspot_stays_inside_image():
+    frame = Frame(24, 24, 24, 23, 23, 0, bytes(24 * 24 * 4))
+    w, h, x, y = scaled(frame, 8)
+    assert (w, h) == (8, 8)
+    assert x < w and y < h
+
+
+def test_to_texture_resamples_to_scaled_size():
+    from cursors.xcursor import to_texture
+
+    frame = Frame(24, 24, 12, 0, 0, 0, bytes(24 * 12 * 4))
+    texture = to_texture(frame, 48)
+    assert (texture.get_width(), texture.get_height()) == (48, 24)
