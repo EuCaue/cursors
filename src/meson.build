@@ -32,6 +32,7 @@ install_data(
         'cursor_cell.py',
         'main.py',
         'names.py',
+        'test_scene.py',
         'theme_page.py',
         'themes.py',
         'window.py',
