@@ -2,6 +2,7 @@
 <gresources>
   <gresource prefix="/io/github/eucaue/Cursors">
     <file preprocess="xml-stripblanks">window.ui</file>
+    <file>style.css</file>
   </gresource>
   <gresource prefix="/io/github/eucaue/Cursors/icons/scalable/apps">
     <file alias="io.github.eucaue.Cursors.svg">../data/icons/hicolor/scalable/apps/io.github.eucaue.Cursors.svg</file>

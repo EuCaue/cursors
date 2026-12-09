@@ -1,0 +1,7 @@
+.hotspot {
+  min-width: 4px;
+  min-height: 4px;
+  border-radius: 50%;
+  background: var(--accent-bg-color);
+  box-shadow: 0 0 0 1px var(--window-bg-color);
+}

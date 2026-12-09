@@ -5,6 +5,12 @@ import struct
 import sys
 from pathlib import Path
 
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+gi.require_version("Adw", "1")
+
 _SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 if "cursors" not in sys.modules:
     _spec = importlib.util.spec_from_file_location(

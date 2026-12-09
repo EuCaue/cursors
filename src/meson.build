@@ -29,6 +29,7 @@ configure_file(
 install_data(
     [
         '__init__.py',
+        'cursor_cell.py',
         'main.py',
         'names.py',
         'themes.py',
