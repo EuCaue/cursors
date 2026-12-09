@@ -87,6 +87,13 @@ The Flatpak reads `~/.local/share/icons` and the system folders. To also show th
 flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.Cursors
 ```
 
+Or with [Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal):
+
+1. Open Flatseal and select **Cursors** in the sidebar.
+2. In **Filesystem**, find **Other files** and click the add button.
+3. Type `~/.icons:ro`.
+4. Restart Cursors.
+
 ## Building
 
 ### With Flatpak
