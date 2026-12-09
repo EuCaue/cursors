@@ -32,9 +32,10 @@ run-native: build-native
     "{{justfile_directory()}}/_native/bin/cursors"
 
 # Run unit tests
+# Needs: uv venv --system-site-packages .venv && uv pip install --python .venv/bin/python pytest ruff
 test:
-    python3 -m pytest
+    .venv/bin/pytest
 
 # Lint Python sources
 lint:
-    ruff check src tests
+    .venv/bin/ruff check src tests

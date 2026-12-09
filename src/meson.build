@@ -31,6 +31,7 @@ install_data(
         '__init__.py',
         'main.py',
         'window.py',
+        'xcursor.py',
     ],
     install_dir: moduledir,
 )
