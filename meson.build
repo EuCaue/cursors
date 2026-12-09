@@ -9,7 +9,7 @@ i18n = import('i18n')
 gnome = import('gnome')
 
 dependency('gtk4', version: '>= 4.10.0')
-dependency('libadwaita-1', version: '>= 1.5.0')
+dependency('libadwaita-1', version: '>= 1.8.0')
 
 subdir('data')
 subdir('src')
