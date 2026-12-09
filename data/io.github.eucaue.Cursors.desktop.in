@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Cursors
+GenericName=Cursor Theme Viewer
+Comment=View installed cursor themes
+Exec=cursors
+Icon=io.github.eucaue.Cursors
+Terminal=false
+Type=Application
+Categories=Graphics;Viewer;GTK;GNOME;
+Keywords=cursor;theme;mouse;pointer;xcursor;
+StartupNotify=true

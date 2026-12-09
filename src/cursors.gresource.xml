@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/eucaue/Cursors">
+    <file preprocess="xml-stripblanks">window.ui</file>
+  </gresource>
+  <gresource prefix="/io/github/eucaue/Cursors/icons/scalable/apps">
+    <file alias="io.github.eucaue.Cursors.svg">../data/icons/hicolor/scalable/apps/io.github.eucaue.Cursors.svg</file>
+  </gresource>
+  <gresource prefix="/io/github/eucaue/Cursors/icons/symbolic/apps">
+    <file alias="io.github.eucaue.Cursors-symbolic.svg">../data/icons/hicolor/symbolic/apps/io.github.eucaue.Cursors-symbolic.svg</file>
+  </gresource>
+</gresources>
