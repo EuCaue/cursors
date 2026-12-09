@@ -15,6 +15,8 @@
   <url type="homepage">https://github.com/eucaue/cursors</url>
   <url type="bugtracker">https://github.com/eucaue/cursors/issues</url>
   <url type="vcs-browser">https://github.com/eucaue/cursors</url>
+  <url type="donation">https://github.com/sponsors/eucaue</url>
+  <translation type="gettext">cursors</translation>
   <launchable type="desktop-id">io.github.eucaue.cursors.desktop</launchable>
   <branding>
     <color type="primary" scheme_preference="light">#99c1f1</color>
