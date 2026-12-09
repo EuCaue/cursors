@@ -30,6 +30,7 @@ install_data(
     [
         '__init__.py',
         'main.py',
+        'names.py',
         'window.py',
         'xcursor.py',
     ],

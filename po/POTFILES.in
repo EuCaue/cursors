@@ -2,5 +2,6 @@
 data/io.github.eucaue.Cursors.desktop.in
 data/io.github.eucaue.Cursors.metainfo.xml.in
 src/main.py
+src/names.py
 src/window.py
 src/window.ui
