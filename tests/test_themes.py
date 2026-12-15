@@ -5,8 +5,10 @@ from pathlib import Path
 from conftest import make_xcursor
 
 from cursors.themes import (
+    Theme,
     default_size,
     find_themes,
+    matches_theme,
     others,
     resolve,
     sample_frames,
@@ -156,3 +158,43 @@ def test_home_icons_allowed_reads_sandbox_filesystems():
     assert home_icons_allowed(base.format("home;"))
     assert not home_icons_allowed(base.format("!home;"))
     assert not home_icons_allowed("[Context]\nshared=ipc;\n")
+
+
+def _theme(theme_id: str, name: str) -> Theme:
+    return Theme(theme_id, name, Path("cursors"), ())
+
+
+def test_matches_theme_fuzzy_subsequence():
+    white = _theme("Win10OS-White", "Windows 10 White")
+    assert matches_theme("Win-White", white)
+    assert matches_theme("Win-White", _theme("Win11OS-White", "Windows 11 White"))
+    assert matches_theme("winwhite", white)
+    assert matches_theme("w10w", white)
+    assert matches_theme("WIN10OS-WHITE", white)
+    assert matches_theme("white", _theme("x", "WhiteSur"))
+
+
+def test_matches_theme_by_name_or_id():
+    by_name = _theme("x", "Catppuccin Mocha")
+    assert matches_theme("catmocha", by_name)
+    assert not matches_theme("catmocha", _theme("CatppuccinX", "Other"))
+
+
+def test_matches_theme_terms_are_anded():
+    white = _theme("Win11OS-White", "Windows 11 White")
+    assert matches_theme("win white", white)
+    assert matches_theme("11 white", white)
+    assert not matches_theme("win black", white)
+
+
+def test_matches_theme_empty_and_out_of_order():
+    white = _theme("Win10OS-White", "Windows 10 White")
+    assert matches_theme("", white)
+    assert matches_theme("   ", white)
+    assert not matches_theme("etihw", white)
+    assert not matches_theme("win-black", white)
+    assert not matches_theme("zzzz", white)
+    # O hífen da consulta precisa existir, em ordem, em algum campo:
+    # casa pelo id "Win10OS-White", não casa só pelo nome "Windows 10 White".
+    assert matches_theme("win-white", _theme("Win10OS-White", "Windows 10 White"))
+    assert not matches_theme("win-white", _theme("x", "Windows 10 White"))

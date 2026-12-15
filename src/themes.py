@@ -107,6 +107,18 @@ def find_themes(dirs: list[Path]) -> list[Theme]:
     return sorted(found.values(), key=lambda t: t.name.casefold())
 
 
+def _is_subsequence(term: str, field: str) -> bool:
+    chars = iter(field)
+    return all(c in chars for c in term)
+
+
+def matches_theme(query: str, theme: Theme) -> bool:
+    fields = (theme.name.casefold(), theme.id.casefold())
+    return all(
+        any(_is_subsequence(term, field) for field in fields) for term in query.casefold().split()
+    )
+
+
 def _real(path: Path) -> Path | None:
     try:
         return path.resolve(strict=True)

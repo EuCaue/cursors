@@ -6,7 +6,7 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
-from .themes import Theme, find_themes, home_icons_hidden, sample_frames, search_dirs
+from .themes import Theme, find_themes, home_icons_hidden, matches_theme, sample_frames, search_dirs
 from .xcursor import to_texture
 
 SAMPLES = ["default", "pointer", "text", "progress", "grab"]
@@ -92,8 +92,7 @@ class CursorsWindow(Adw.ApplicationWindow):
 
     def _matches(self, item: GObject.Object) -> bool:
         assert isinstance(item, ThemeItem)
-        query = self.search_entry.get_text().strip().casefold()
-        return not query or query in item.theme.name.casefold() or query in item.theme.id.casefold()
+        return matches_theme(self.search_entry.get_text(), item.theme)
 
     def _setup_card(self, _factory, list_item: Gtk.ListItem) -> None:
         list_item.set_child(ThemeCard())
