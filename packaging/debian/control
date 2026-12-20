@@ -8,7 +8,7 @@ Build-Depends: debhelper-compat (= 13),
                desktop-file-utils,
                appstream,
                python3,
-               libgtk-4-dev (>= 4.10.0),
+               libgtk-4-dev (>= 4.12.0),
                libadwaita-1-dev (>= 1.8.0)
 Standards-Version: 4.7.0
 Homepage: https://github.com/eucaue/cursors
@@ -19,7 +19,7 @@ Architecture: all
 Depends: ${misc:Depends},
          python3,
          python3-gi,
-         gir1.2-gtk-4.0,
+         gir1.2-gtk-4.0 (>= 4.12.0),
          gir1.2-adw-1 (>= 1.8.0),
          libadwaita-1-0 (>= 1.8.0)
 Description: View installed cursor themes
