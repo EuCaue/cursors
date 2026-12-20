@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import json
 import os
 import re
-from collections.abc import Iterable
-from dataclasses import dataclass
+import tempfile
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .names import ALIASES, SECTIONS
@@ -18,6 +20,12 @@ class Theme:
     name: str
     cursors_dir: Path
     inherits: tuple[str, ...]
+    folded_id: str = field(init=False, repr=False, compare=False)
+    folded_name: str = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "folded_id", self.id.casefold())
+        object.__setattr__(self, "folded_name", self.name.casefold())
 
 
 @dataclass(frozen=True)
@@ -84,12 +92,16 @@ def _unquote(value: str) -> str:
     return value.strip().strip('"').strip()
 
 
-def _read_index(theme_dir: Path) -> tuple[str, tuple[str, ...]]:
-    # A hand parser: configparser was 90% of startup with ~11k themes.
-    try:
-        text = (theme_dir / "index.theme").read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return theme_dir.name, ()
+def default_index_cache_path(
+    env: Mapping[str, str] | None = None, home: Path | None = None
+) -> Path:
+    env = os.environ if env is None else env
+    home = Path.home() if home is None else home
+    cache_home = Path(env["XDG_CACHE_HOME"]) if env.get("XDG_CACHE_HOME") else home / ".cache"
+    return cache_home / "cursors" / "index.json"
+
+
+def _parse_index(text: str, fallback_name: str) -> tuple[str, tuple[str, ...]]:
     name, inherits, in_section = "", "", False
     for line in text.splitlines():
         line = line.strip()
@@ -106,22 +118,91 @@ def _read_index(theme_dir: Path) -> tuple[str, tuple[str, ...]]:
     name = _unquote(name)
     if "\ufffd" in name:
         name = ""
-    return name or theme_dir.name, parents
+    return name or fallback_name, parents
 
 
-def find_themes(dirs: list[Path]) -> list[Theme]:
+def _read_index_file(index_path: str, fallback_name: str) -> tuple[str, tuple[str, ...]]:
+    try:
+        with open(index_path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except OSError:
+        return fallback_name, ()
+    return _parse_index(text, fallback_name)
+
+
+def _load_index_cache(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _save_index_cache(path: Path, data: dict) -> None:
+    tmp_path: str | None = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, delete=False
+        ) as tmp:
+            tmp_path = tmp.name
+            json.dump(data, tmp, separators=(",", ":"))
+        os.replace(tmp_path, path)
+    except OSError:
+        if tmp_path is not None:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
+def find_themes(dirs: list[Path], cache_path: Path | None = None) -> list[Theme]:
+    cache = _load_index_cache(cache_path) if cache_path is not None else {}
+    updated: dict[str, list] = {}
+    dirty = False
     found: dict[str, Theme] = {}
     for base in dirs:
         try:
-            entries = sorted(os.scandir(base), key=lambda e: e.name)
+            entries = os.scandir(base)
         except OSError:
             continue
-        for entry in entries:
-            if entry.name in found or not os.path.isdir(os.path.join(entry.path, "cursors")):
-                continue
-            theme_dir = Path(entry.path)
-            name, inherits = _read_index(theme_dir)
-            found[entry.name] = Theme(entry.name, name, theme_dir / "cursors", inherits)
+        with entries:
+            for entry in entries:
+                if entry.name in found:
+                    continue
+                cursors = os.path.join(entry.path, "cursors")
+                if not os.path.isdir(cursors):
+                    continue
+                index_path = os.path.join(entry.path, "index.theme")
+                try:
+                    st = os.stat(index_path)
+                except OSError:
+                    name, parents = entry.name, ()
+                    sig = None
+                else:
+                    sig = (st.st_mtime_ns, st.st_size)
+                    cached = cache.get(entry.path)
+                    if (
+                        isinstance(cached, list)
+                        and len(cached) == 4
+                        and cached[0] == sig[0]
+                        and cached[1] == sig[1]
+                        and isinstance(cached[2], str)
+                        and isinstance(cached[3], list)
+                    ):
+                        name = cached[2]
+                        parents = tuple(p for p in cached[3] if isinstance(p, str))
+                    else:
+                        name, parents = _read_index_file(index_path, entry.name)
+                        dirty = True
+                if sig is not None:
+                    entry_value = [sig[0], sig[1], name, list(parents)]
+                    updated[entry.path] = entry_value
+                    if cache.get(entry.path) != entry_value:
+                        dirty = True
+                found[entry.name] = Theme(entry.name, name, Path(cursors), parents)
+    if cache_path is not None and (dirty or len(updated) != len(cache)):
+        _save_index_cache(cache_path, updated)
     return sorted(found.values(), key=lambda t: t.name.casefold())
 
 
@@ -153,12 +234,15 @@ def compile_query(query: str) -> Query:
 
 def matches_query(query: Query, theme: Theme) -> bool:
     fields = (theme.name, theme.id)
-    folded = tuple(field.casefold() for field in fields)
     for term in query:
         if term.pattern is not None:
             matched = any(term.pattern.search(field) for field in fields)
         else:
-            matched = any(_is_subsequence(term.text.casefold(), field) for field in folded)
+            folded_term = term.text.casefold()
+            matched = any(
+                _is_subsequence(folded_term, field)
+                for field in (theme.folded_name, theme.folded_id)
+            )
         if matched == term.negate:
             return False
     return True
@@ -250,11 +334,17 @@ def default_size(available: list[int]) -> int:
 
 
 def sample_frames(
-    theme: Theme, by_id: dict[str, Theme], names: list[str], size: int
+    theme: Theme,
+    by_id: dict[str, Theme],
+    names: list[str],
+    size: int,
+    should_continue: Callable[[], bool] | None = None,
 ) -> list[Frame]:
     """First frame nearest `size` for each name the theme has. Safe off the main thread."""
     frames = []
     for name in names:
+        if should_continue is not None and not should_continue():
+            break
         hit = resolve(theme, name, by_id)
         if hit is None:
             continue

@@ -20,15 +20,16 @@
 - A current theme indicator shows the configured cursor theme and size. Click it to jump to and highlight that theme.
 - Search matches fuzzily. Use `!term` to exclude themes. A leading `-` is literal text, so `-White` finds names containing `-White`. Only `/regex/` terms are regular expressions.
 - Mark themes as favorites with the star on theme cards and theme pages, then filter the gallery with **Favorites**. Favorites persist between runs.
-- Copy a theme's name or ID from its page menu.
+- Copy a theme's name from its page menu.
 - Every cursor of a theme, grouped by use, with animation and a dot on the exact click point.
 - Any size from 8 to 256 px. Missing sizes are scaled, so you can see how the theme holds up.
 - A test area that turns your real pointer into the theme's cursors: links, text, disabled buttons, resize edges and more.
 - Try a theme without applying it.
+- A short first-run tour points out search, favorites, the current theme indicator and theme cards. Rerun it from the main menu with **Show Welcome Tour**.
 
 ## Applying a cursor theme
 
-Open **Preferences** (`Ctrl+,`) to choose the apply method, then apply a theme from its page. **Current Command** previews the raw command template.
+Open **Preferences** (`Ctrl+,`) to choose the apply method, then apply a theme from its page. **Current Command** previews the raw command template. For a custom script, the **Script Guide** lists arguments, environment variables and an example.
 
 Methods: **Automatic**, **Custom command** and **Custom script**. Automatic maps the detected desktop to gsettings (GNOME, Cinnamon, MATE), KDE Plasma, Xfce or Hyprland. Sway and desktops without a mapping need a custom command or script.
 

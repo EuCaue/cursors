@@ -35,6 +35,7 @@ install_data(
         'favorites.py',
         'main.py',
         'names.py',
+        'onboarding.py',
         'preferences.py',
         'test_scene.py',
         'theme_page.py',
