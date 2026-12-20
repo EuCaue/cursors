@@ -180,13 +180,16 @@ class CursorsWindow(Adw.ApplicationWindow):
             GLib.source_remove(self._tour_timer)
             self._tour_timer = 0
 
-    def start_welcome_tour(self) -> None:
-        self._cancel_tour_timer()
+    def _dismiss_tour_popover(self) -> None:
         if self._tour_popover is not None:
             old = self._tour_popover
             self._tour_popover = None
             old.popdown()
             old.unparent()
+
+    def start_welcome_tour(self) -> None:
+        self._cancel_tour_timer()
+        self._dismiss_tour_popover()
         self._clear_tour_target()
         if self.nav_view.get_visible_page() is not self.themes_page:
             self.nav_view.pop_to_tag("themes")
@@ -242,11 +245,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         return None
 
     def _show_tour_step(self) -> None:
-        if self._tour_popover is not None:
-            old = self._tour_popover
-            self._tour_popover = None
-            old.popdown()
-            old.unparent()
+        self._dismiss_tour_popover()
         self._clear_tour_target()
         if not 0 <= self._tour_index < len(self._tour_steps):
             return
@@ -289,6 +288,7 @@ class CursorsWindow(Adw.ApplicationWindow):
             [title, body],
         )
         popover.connect("closed", self._on_tour_closed)
+        popover.connect("map", self._on_tour_mapped)
         self._tour_popover = popover
         popover.set_parent(target)
         self.set_focus_visible(True)
@@ -326,6 +326,10 @@ class CursorsWindow(Adw.ApplicationWindow):
             self._show_tour_step()
         elif self._tour_popover is not None:
             self._tour_popover.popdown()
+
+    def _on_tour_mapped(self, popover: Gtk.Popover) -> None:
+        if self._tour_popover is popover:
+            self._mark_tour_seen()
 
     def _on_tour_closed(self, popover: Gtk.Popover) -> None:
         if self._tour_popover is not popover:
@@ -489,8 +493,16 @@ class CursorsWindow(Adw.ApplicationWindow):
     def _setup_card(self, _factory, list_item: Gtk.ListItem) -> None:
         card = ThemeCard(self._set_favorite)
         list_item.set_child(card)
+        GLib.idle_add(self._apply_card_style, card)
         card.connect("map", self._card_mapped, list_item)
         card.connect("unmap", self._card_unmapped, list_item)
+
+    @staticmethod
+    def _apply_card_style(card: Gtk.Widget) -> bool:
+        parent = card.get_parent()
+        if parent is not None and not parent.has_css_class("card"):
+            parent.add_css_class("card")
+        return GLib.SOURCE_REMOVE
 
     def _card_mapped(self, card: Gtk.Widget, list_item: Gtk.ListItem) -> None:
         item = list_item.get_item()
@@ -506,17 +518,13 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._close_tour_for_target(card)
         item = list_item.get_item()
         if isinstance(item, ThemeItem):
-            item.token += 1
-            self._cancel_sample_task(item)
-            self._cancel_sample_timer(item)
+            self._reset_sample_state(item)
 
     def _bind_card(self, _factory, list_item: Gtk.ListItem) -> None:
         item = _item(list_item)
         card = _card(list_item)
         item.bound = True
-        item.token += 1
-        self._cancel_sample_task(item)
-        self._cancel_sample_timer(item)
+        self._reset_sample_state(item)
         card.name.set_label(item.theme.name)
         card.name.set_tooltip_text(item.theme.name)
         card.set_theme(item.theme, item.theme.id in self._favorites)
@@ -532,9 +540,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         card = _card(list_item)
         self._close_tour_for_target(card)
         item.bound = False
-        item.token += 1
-        self._cancel_sample_task(item)
-        self._cancel_sample_timer(item)
+        self._reset_sample_state(item)
         if self._cards.get(item.theme.id) is card:
             del self._cards[item.theme.id]
         card.list_item = None
@@ -551,6 +557,11 @@ class CursorsWindow(Adw.ApplicationWindow):
         if item.sample_timer:
             GLib.source_remove(item.sample_timer)
             item.sample_timer = 0
+
+    def _reset_sample_state(self, item: ThemeItem) -> None:
+        item.token += 1
+        self._cancel_sample_task(item)
+        self._cancel_sample_timer(item)
 
     def _request_samples(self, list_item: Gtk.ListItem, item: ThemeItem) -> None:
         if self._closing or not item.bound:
