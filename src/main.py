@@ -24,6 +24,7 @@ class CursorsApplication(Adw.Application):
         self.set_resource_base_path("/io/github/eucaue/cursors")
         for name, callback in (
             ("quit", lambda *_: self.quit()),
+            ("shortcuts", self._on_shortcuts),
             ("about", self._on_about),
             ("home-icons", self._on_home_icons),
         ):
@@ -34,8 +35,16 @@ class CursorsApplication(Adw.Application):
         assert isinstance(home_icons, Gio.SimpleAction)
         home_icons.set_enabled(home_icons_hidden())
         self.set_accels_for_action("app.quit", ["<Ctrl>q"])
+        self.set_accels_for_action("app.shortcuts", ["<Ctrl>question"])
         self.set_accels_for_action("window.close", ["<Ctrl>w"])
         self.set_accels_for_action("win.search", ["<Ctrl>f"])
+
+    def _on_shortcuts(self, *_args) -> None:
+        builder = Gtk.Builder.new_from_resource("/io/github/eucaue/cursors/shortcuts-dialog.ui")
+        dialog = builder.get_object("shortcuts_dialog")
+        assert isinstance(dialog, Adw.ShortcutsDialog)
+        self._shortcuts_dialog = dialog
+        dialog.present(self.props.active_window)
 
     def _on_about(self, *_args) -> None:
         about = Adw.AboutDialog(

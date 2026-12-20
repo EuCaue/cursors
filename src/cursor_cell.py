@@ -57,8 +57,9 @@ class CursorCell(Gtk.Box):
         self._stage = Gtk.Box(halign=Gtk.Align.CENTER)
         self._stage.append(overlay)
 
-        self._name = Gtk.Label(label=label, wrap=True, justify=Gtk.Justification.CENTER,
-                               valign=Gtk.Align.START)
+        self._name = Gtk.Label(
+            label=label, wrap=True, justify=Gtk.Justification.CENTER, valign=Gtk.Align.START
+        )
         self._name.set_max_width_chars(14)
         self._name.add_css_class("caption")
         self._note = Gtk.Label(visible=False, wrap=True, justify=Gtk.Justification.CENTER)
@@ -79,6 +80,9 @@ class CursorCell(Gtk.Box):
         self.connect("unmap", lambda *_: self._stop())
 
     def set_frames(self, frames: list[Frame], size: int, note: str | None = None) -> None:
+        if not frames:
+            self.set_missing()
+            return
         self._stop()
         self._frames = frames
         self._size = size
@@ -122,6 +126,7 @@ class CursorCell(Gtk.Box):
         self.set_tooltip_text(self._tooltip)
         self.add_css_class("dim-label")
         self._set_note(note)
+        self.update_property([Gtk.AccessibleProperty.DESCRIPTION], [note])
 
     def _set_note(self, note: str | None) -> None:
         self._note.set_label(note or "")

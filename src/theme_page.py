@@ -57,6 +57,7 @@ class ThemePage(Adw.NavigationPage):
 
         self._apply_size()
         self.connect("notify::size", lambda *_: self._apply_size())
+        self.connect("unmap", self._cancel_pending)
 
         from .test_scene import TestScene
 
@@ -80,8 +81,9 @@ class ThemePage(Adw.NavigationPage):
             step_increment=1,
             page_increment=8,
         )
-        scale = Gtk.Scale(adjustment=self._adjustment, digits=0, draw_value=False,
-                          width_request=280)
+        scale = Gtk.Scale(
+            adjustment=self._adjustment, digits=0, draw_value=False, width_request=280
+        )
         for native in self._sizes:
             scale.add_mark(native, Gtk.PositionType.BOTTOM, None)
         scale.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor Size")])
@@ -98,8 +100,11 @@ class ThemePage(Adw.NavigationPage):
         natives = Adw.ToggleGroup(halign=Gtk.Align.CENTER, visible=bool(self._sizes))
         natives.update_property([Gtk.AccessibleProperty.LABEL], [_("Theme Sizes")])
         for native in self._sizes:
-            natives.add(Adw.Toggle(name=str(native), label=str(native),
-                                   tooltip=_("{size} px").format(size=native)))
+            natives.add(
+                Adw.Toggle(
+                    name=str(native), label=str(native), tooltip=_("{size} px").format(size=native)
+                )
+            )
         self._natives = natives
         natives.connect("notify::active-name", self._on_native)
         hint.set_visible(bool(self._sizes))
@@ -109,10 +114,14 @@ class ThemePage(Adw.NavigationPage):
         self._adjustment.connect("value-changed", self._on_size_changed)
         self._update_size_label()
 
-    def _on_size_changed(self, adjustment: Gtk.Adjustment) -> None:
-        self._update_size_label()
+    def _cancel_pending(self, *_args) -> None:
         if self._pending:
             GLib.source_remove(self._pending)
+            self._pending = 0
+
+    def _on_size_changed(self, adjustment: Gtk.Adjustment) -> None:
+        self._update_size_label()
+        self._cancel_pending()
         # Reloading every cell on each slider step makes dragging stutter.
         self._pending = GLib.timeout_add(120, self._commit_size)
 

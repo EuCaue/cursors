@@ -39,7 +39,6 @@ def search_dirs() -> list[Path]:
     data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
     data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
     dirs = [home / ".icons", data_home / "icons"]
-    dirs += [Path("/usr/local/share/icons"), Path("/usr/share/icons")]
     dirs += [Path(d) / "icons" for d in data_dirs.split(":") if d]
     return list(dict.fromkeys(dirs))
 
@@ -47,14 +46,18 @@ def search_dirs() -> list[Path]:
 def home_icons_allowed(flatpak_info: str) -> bool:
     """Whether the sandbox described by /.flatpak-info can read ~/.icons."""
     in_context = False
+    grants: set[str] = set()
     for line in flatpak_info.splitlines():
         line = line.strip()
         if line.startswith("["):
+            if in_context:
+                break
             in_context = line == "[Context]"
         elif in_context and line.startswith("filesystems="):
-            grants = {entry.split(":")[0] for entry in line.split("=", 1)[1].split(";")}
-            return bool(grants & {"~/.icons", "home", "host"})
-    return False
+            grants.update(
+                entry.split(":")[0].rstrip("/") for entry in line.split("=", 1)[1].split(";")
+            )
+    return bool(grants & {"~/.icons", "~", "home", "host"})
 
 
 def home_icons_hidden() -> bool:
@@ -88,7 +91,10 @@ def _read_index(theme_dir: Path) -> tuple[str, tuple[str, ...]]:
             elif key == "Inherits":
                 inherits = value
     parents = tuple(p for p in (_unquote(i) for i in inherits.split(",")) if p)
-    return _unquote(name) or theme_dir.name, parents
+    name = _unquote(name)
+    if "\ufffd" in name:
+        name = ""
+    return name or theme_dir.name, parents
 
 
 def find_themes(dirs: list[Path]) -> list[Theme]:
@@ -127,12 +133,12 @@ def _real(path: Path) -> Path | None:
 
 
 def resolve(theme: Theme, name: str, by_id: dict[str, Theme]) -> Resolved | None:
-    seen: set[str] = set()
+    seen: dict[str, int] = {}
 
     def walk(t: Theme, depth: int) -> Resolved | None:
-        if t.id in seen or depth > _MAX_DEPTH:
+        if depth > _MAX_DEPTH or seen.get(t.id, depth + 1) <= depth:
             return None
-        seen.add(t.id)
+        seen[t.id] = depth
         for candidate in [name, *ALIASES.get(name, [])]:
             path = t.cursors_dir / candidate
             real = _real(path)
@@ -157,6 +163,7 @@ def others(theme: Theme, by_id: dict[str, Theme]) -> list[Path]:
         hit = resolve(theme, name, by_id)
         if hit is not None:
             shown.add(_real(hit.path))
+    alias_names = {alias for aliases in ALIASES.values() for alias in aliases}
     try:
         entries = sorted(theme.cursors_dir.iterdir())
     except OSError:
@@ -164,7 +171,12 @@ def others(theme: Theme, by_id: dict[str, Theme]) -> list[Path]:
     result = []
     for path in entries:
         real = _real(path)
-        if real is not None and real.is_file() and real not in shown:
+        if (
+            path.name not in alias_names
+            and real is not None
+            and real.is_file()
+            and real not in shown
+        ):
             result.append(path)
     return result
 

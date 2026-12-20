@@ -6,8 +6,13 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 ARCH=$(uname -m)
 
-if ! grep -qs 'VERSION_ID="26.04"' /etc/os-release || ! grep -qs '^ID=ubuntu' /etc/os-release; then
+if [ -z "${container:-}" ] && [ ! -f /.dockerenv ] && [ ! -f /run/.containerenv ]; then
     exec podman run --rm -v "$ROOT:/src:z" -w /src docker.io/library/ubuntu:26.04 packaging/appimage/build.sh
+fi
+
+if ! grep -qs 'VERSION_ID="26.04"' /etc/os-release || ! grep -qs '^ID=ubuntu' /etc/os-release; then
+    echo "build.sh must run inside Ubuntu 26.04" >&2
+    exit 1
 fi
 
 export DEBIAN_FRONTEND=noninteractive

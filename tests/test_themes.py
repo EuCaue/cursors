@@ -72,6 +72,17 @@ def test_inherits_cycle_and_missing_parent(tmp_path):
     assert resolve(b["a"], "text", b).theme.id == "b"
 
 
+def test_resolve_revisits_shared_theme_at_shallower_depth(tmp_path):
+    make_theme(tmp_path, "y", {"wait": None}, None)
+    make_theme(tmp_path, "x", {"default": None}, "[Icon Theme]\nInherits=y\n")
+    make_theme(tmp_path, "p9", {"default": None}, "[Icon Theme]\nInherits=x\n")
+    for i in range(8, 0, -1):
+        make_theme(tmp_path, f"p{i}", {"default": None}, f"[Icon Theme]\nInherits=p{i + 1}\n")
+    make_theme(tmp_path, "a", {"default": None}, "[Icon Theme]\nInherits=p1, x\n")
+    b = by_id(tmp_path)
+    assert resolve(b["a"], "wait", b).theme.id == "y"
+
+
 def test_broken_and_looping_links(tmp_path):
     make_theme(tmp_path, "t", {"default": "missing", "loop1": "loop2", "loop2": "loop1"}, None)
     b = by_id(tmp_path)
@@ -95,6 +106,12 @@ def test_others_skips_aliases_of_shown(tmp_path):
     assert [p.name for p in others(b["t"], b)] == ["pirate"]
 
 
+def test_others_hides_separate_legacy_alias_file(tmp_path):
+    make_theme(tmp_path, "t", {"default": None, "left_ptr": None}, None)
+    b = by_id(tmp_path)
+    assert others(b["t"], b) == []
+
+
 def test_theme_sizes_skips_unreadable(tmp_path):
     make_theme(tmp_path, "t", {"default": None}, None)
     (tmp_path / "t" / "cursors" / "text").write_bytes(b"junk")
@@ -114,14 +131,15 @@ def test_quoted_name_is_unquoted(tmp_path):
     assert (t.name, t.inherits) == ("Quoted", ("a",))
 
 
-def test_unreadable_cursors_dir_gives_no_others(tmp_path):
+def test_unreadable_cursors_dir_gives_no_others(tmp_path, monkeypatch):
     make_theme(tmp_path, "t", {"default": None}, None)
     b = by_id(tmp_path)
-    b["t"].cursors_dir.chmod(0)
-    try:
-        assert others(b["t"], b) == []
-    finally:
-        b["t"].cursors_dir.chmod(0o755)
+
+    def deny(_path):
+        raise PermissionError
+
+    monkeypatch.setattr(Path, "iterdir", deny)
+    assert others(b["t"], b) == []
 
 
 def test_sample_frames_skips_missing_and_unreadable(tmp_path):
@@ -146,7 +164,39 @@ def test_index_with_bad_bytes_uses_folder(tmp_path):
     make_theme(tmp_path, "t", {"default": None}, None)
     (tmp_path / "t" / "index.theme").write_bytes(b"[Icon Theme]\nName=\xff\xfe\n")
     (t,) = find_themes([tmp_path])
-    assert t.name in ("t", "��")
+    assert t.name == "t"
+
+
+def test_home_icons_hidden_reads_flatpak_info(monkeypatch):
+    from cursors.themes import home_icons_hidden
+
+    monkeypatch.setattr(
+        Path,
+        "read_text",
+        lambda _self, *args, **kwargs: "[Context]\nfilesystems=xdg-data/icons:ro;\n",
+    )
+    assert home_icons_hidden()
+
+    def denied(_self, *args, **kwargs):
+        raise PermissionError
+
+    monkeypatch.setattr(Path, "read_text", denied)
+    assert not home_icons_hidden()
+
+
+def test_search_dirs_follows_xdg_order(tmp_path, monkeypatch):
+    from cursors.themes import search_dirs
+
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_DATA_DIRS", f"{tmp_path / 'first'}:/opt/icons:{tmp_path / 'last'}")
+    assert search_dirs() == [
+        tmp_path / "home" / ".icons",
+        tmp_path / "data" / "icons",
+        tmp_path / "first" / "icons",
+        Path("/opt/icons/icons"),
+        tmp_path / "last" / "icons",
+    ]
 
 
 def test_home_icons_allowed_reads_sandbox_filesystems():
@@ -156,8 +206,16 @@ def test_home_icons_allowed_reads_sandbox_filesystems():
     assert not home_icons_allowed(base.format(""))
     assert home_icons_allowed(base.format("~/.icons:ro;"))
     assert home_icons_allowed(base.format("home;"))
+    assert home_icons_allowed(base.format("~;"))
+    assert home_icons_allowed(base.format("~/;"))
     assert not home_icons_allowed(base.format("!home;"))
     assert not home_icons_allowed("[Context]\nshared=ipc;\n")
+    assert home_icons_allowed(
+        "[Context]\nfilesystems=xdg-data/icons:ro;\nfilesystems=~/.icons:ro;\n"
+    )
+    assert not home_icons_allowed(
+        "[Context]\nfilesystems=xdg-data/icons:ro;\n[Environment]\nfilesystems=home;\n"
+    )
 
 
 def _theme(theme_id: str, name: str) -> Theme:

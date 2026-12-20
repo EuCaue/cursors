@@ -31,11 +31,12 @@ class _Area:
         self._cursors: dict[int, Gdk.Cursor] = {}  # built on hover: scaling costs CPU
         self.index = 0
         self.timer = 0
+        self.hovered = False
         motion = Gtk.EventControllerMotion()
         motion.connect("enter", lambda *_: self.enter())
-        motion.connect("leave", lambda *_: self.stop())
+        motion.connect("leave", lambda *_: self.leave())
         widget.add_controller(motion)
-        widget.connect("unmap", lambda *_: self.stop())
+        widget.connect("unmap", lambda *_: self.leave())
 
     def set_frames(self, frames: list[Frame] | None, size: int) -> None:
         self.stop()
@@ -46,6 +47,8 @@ class _Area:
         if self.caption is not None:
             label = _(LABELS[self.name])
             self.caption.set_label(label if frames else _("{name}, missing").format(name=label))
+        if self.hovered:
+            self.enter()
 
     def cursor(self, index: int) -> Gdk.Cursor | None:
         if not self.frames:
@@ -55,8 +58,13 @@ class _Area:
         return self._cursors[index]
 
     def enter(self) -> None:
+        self.hovered = True
         self.widget.set_cursor(self.cursor(self.index))
         self.start()
+
+    def leave(self) -> None:
+        self.hovered = False
+        self.stop()
 
     def start(self) -> None:
         if self.timer or not self.frames or len(self.frames) < 2 or not animations_enabled():
@@ -107,10 +115,17 @@ class TestScene(Gtk.Box):
         scene.append(self._controls_row())
         scene.append(self._window_row())
 
-        clamp = Adw.Clamp(maximum_size=800, child=card, margin_top=18, margin_bottom=18,
-                          margin_start=12, margin_end=12)
-        scroller = Gtk.ScrolledWindow(child=clamp, vexpand=True,
-                                      hscrollbar_policy=Gtk.PolicyType.NEVER)
+        clamp = Adw.Clamp(
+            maximum_size=800,
+            child=card,
+            margin_top=18,
+            margin_bottom=18,
+            margin_start=12,
+            margin_end=12,
+        )
+        scroller = Gtk.ScrolledWindow(
+            child=clamp, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER
+        )
         self.append(scroller)
         self.connect("notify::size", lambda *_: self._apply())
         self._apply()
@@ -120,7 +135,7 @@ class TestScene(Gtk.Box):
         self._areas.append(area)
         return area
 
-    def _captioned(self, widget: Gtk.Widget, name: str) -> Gtk.Box:
+    def _captioned(self, widget: Gtk.Widget, name: str, label_widget: bool = True) -> Gtk.Box:
         caption = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
         caption.add_css_class("caption")
         caption.add_css_class("dim-label")
@@ -128,15 +143,19 @@ class TestScene(Gtk.Box):
         box.append(widget)
         box.append(caption)
         self._add(widget, name, caption)
-        caption.connect("notify::label", lambda c, _p: widget.update_property(
-            [Gtk.AccessibleProperty.LABEL], [c.get_label()]))
+        if label_widget:
+            caption.connect(
+                "notify::label",
+                lambda c, _p: widget.update_property(
+                    [Gtk.AccessibleProperty.LABEL], [c.get_label()]
+                ),
+            )
         return box
 
     def _text_row(self) -> Gtk.Widget:
         text = Gtk.Label(
             label=_(
-                "Hover over each item to try its cursor. Select this text to try the "
-                "text cursor."
+                "Hover over each item to try its cursor. Select this text to try the text cursor."
             ),
             wrap=True,
             selectable=True,
@@ -145,7 +164,7 @@ class TestScene(Gtk.Box):
         )
         # A selectable label selects all of itself when it first takes focus.
         text.connect("map", lambda label: GLib.idle_add(label.select_region, 0, 0))
-        return self._captioned(text, "text")
+        return self._captioned(text, "text", False)
 
     def _controls_row(self) -> Gtk.Widget:
         link = Gtk.LinkButton(label=_("Example Link"), uri="https://example.org")
@@ -160,19 +179,24 @@ class TestScene(Gtk.Box):
         cell_box.add_css_class("card")
         cross = Gtk.Image(icon_name="find-location-symbolic", pixel_size=32)
 
-        row = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                          max_children_per_line=6, row_spacing=18, column_spacing=18)
+        row = Gtk.FlowBox(
+            selection_mode=Gtk.SelectionMode.NONE,
+            homogeneous=True,
+            max_children_per_line=6,
+            row_spacing=18,
+            column_spacing=18,
+        )
 
         row.add_css_class("plain")
-        for widget, name in [
-            (link, "pointer"),
-            (disabled_box, "not-allowed"),
-            (help_icon, "help"),
-            (spinner, "progress"),
-            (cell_box, "cell"),
-            (cross, "crosshair"),
+        for widget, name, label_widget in [
+            (link, "pointer", False),
+            (disabled_box, "not-allowed", False),
+            (help_icon, "help", True),
+            (spinner, "progress", True),
+            (cell_box, "cell", True),
+            (cross, "crosshair", True),
         ]:
-            row.append(self._captioned(widget, name))
+            row.append(self._captioned(widget, name, label_widget))
         for child in _children(row):
             child.set_focusable(False)
         return row
@@ -183,9 +207,14 @@ class TestScene(Gtk.Box):
         for r, names in enumerate(_RESIZE_GRID):
             for c, name in enumerate(names):
                 if name is None:
-                    inner = Gtk.Label(label=_("Hover over the edges and corners"), wrap=True,
-                                      justify=Gtk.Justification.CENTER, hexpand=True,
-                                      vexpand=True, height_request=120)
+                    inner = Gtk.Label(
+                        label=_("Hover over the edges and corners"),
+                        wrap=True,
+                        justify=Gtk.Justification.CENTER,
+                        hexpand=True,
+                        vexpand=True,
+                        height_request=120,
+                    )
                     inner.add_css_class("dim-label")
                     grid.attach(inner, c, r, 1, 1)
                     continue
@@ -204,12 +233,18 @@ class TestScene(Gtk.Box):
         grab_area = self._areas[-1]
         grabbing = self._add(Gtk.Box(), "grabbing", None)
         press = Gtk.GestureClick()
+
         def pressed(*_args):
             grab_area.stop()
             handle.set_cursor(grabbing.cursor(0))
 
+        def restore(*_args):
+            if grab_area.hovered:
+                grab_area.enter()
+
         press.connect("pressed", pressed)
-        press.connect("released", lambda *_: grab_area.enter())
+        press.connect("released", restore)
+        press.connect("cancel", restore)
         handle.add_controller(press)
 
         row = Gtk.Box(spacing=24)

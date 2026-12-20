@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import struct
+
 import pytest
 from conftest import make_xcursor
 
@@ -41,6 +43,50 @@ def test_no_images_raises(tmp_path):
         read_frames(make_xcursor(tmp_path / "e", []))
 
 
+def test_oversized_header_or_toc_raises(tmp_path):
+    for header_size, ntoc in [(0xFFFFFFFF, 1), (16, 10**9)]:
+        p = tmp_path / f"bad-{header_size}-{ntoc}"
+        p.write_bytes(b"Xcur" + struct.pack("<III", header_size, 0x10000, ntoc))
+        with pytest.raises(ValueError):
+            read_frames(p)
+
+
+def test_zero_nominal_size_raises(tmp_path):
+    p = make_xcursor(tmp_path / "z", [(0, 24, 24, 0, 0, 0)])
+    with pytest.raises(ValueError):
+        read_sizes(p)
+    with pytest.raises(ValueError):
+        read_frames(p)
+
+
+def test_toc_size_mismatch_raises(tmp_path):
+    p = make_xcursor(tmp_path / "m", [(24, 24, 24, 0, 0, 0)])
+    data = bytearray(p.read_bytes())
+    struct.pack_into("<I", data, 20, 48)
+    p.write_bytes(data)
+    with pytest.raises(ValueError):
+        read_frames(p)
+
+
+def test_toc_truncated_raises(tmp_path):
+    p = make_xcursor(tmp_path / "toc", [(24, 24, 24, 0, 0, 0)])
+    p.write_bytes(p.read_bytes()[:20])
+    with pytest.raises(ValueError):
+        read_frames(p)
+
+
+def test_bad_chunk_and_dimensions_raise(tmp_path):
+    p = make_xcursor(tmp_path / "type", [(24, 24, 24, 0, 0, 0)])
+    data = bytearray(p.read_bytes())
+    struct.pack_into("<I", data, 32, 0)
+    p.write_bytes(data)
+    with pytest.raises(ValueError):
+        read_frames(p)
+
+    with pytest.raises(ValueError):
+        read_frames(make_xcursor(tmp_path / "zero-width", [(24, 0, 24, 0, 0, 0)]))
+
+
 def test_truncated_raises(tmp_path):
     p = make_xcursor(tmp_path / "t", [(24, 24, 24, 0, 0, 0)])
     p.write_bytes(p.read_bytes()[:-10])
@@ -64,8 +110,9 @@ def test_read_sizes_from_header_only(tmp_path):
 
 
 def test_read_frames_for_one_size(tmp_path):
-    p = make_xcursor(tmp_path / "r", [(24, 24, 24, 0, 0, 10), (48, 48, 48, 0, 0, 10),
-                                      (48, 48, 48, 0, 0, 20)])
+    p = make_xcursor(
+        tmp_path / "r", [(24, 24, 24, 0, 0, 10), (48, 48, 48, 0, 0, 10), (48, 48, 48, 0, 0, 20)]
+    )
     assert [(f.size, f.delay) for f in read_frames(p, 40)] == [(48, 10), (48, 20)]
     assert [f.size for f in read_frames(p, 8)] == [24]
 
@@ -84,8 +131,11 @@ def test_scaled_hotspot_stays_inside_image():
 
 
 def test_to_texture_resamples_to_scaled_size():
+    from gi.repository import Gdk
+
     from cursors.xcursor import to_texture
 
     frame = Frame(24, 24, 12, 0, 0, 0, bytes(24 * 12 * 4))
     texture = to_texture(frame, 48)
     assert (texture.get_width(), texture.get_height()) == (48, 24)
+    assert texture.get_format() == Gdk.MemoryFormat.R8G8B8A8_PREMULTIPLIED

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from gettext import gettext as _
@@ -36,6 +37,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         super().__init__(**kwargs)
         self.by_id: dict[str, Theme] = {}
         self._ready = False
+        self._closing = False
         self._pool = ThreadPoolExecutor(max_workers=2)
         self._store = Gio.ListStore(item_type=ThemeItem)
         self._filter = Gtk.CustomFilter.new(self._matches)
@@ -52,9 +54,12 @@ class CursorsWindow(Adw.ApplicationWindow):
 
         self.search_bar.connect_entry(self.search_entry)
         self.search_bar.set_key_capture_widget(self)
-        self.search_entry.connect("search-changed", lambda *_: self._filter.changed(
-            Gtk.FilterChange.DIFFERENT))
+        self.search_bar.connect("notify::search-mode-enabled", self._on_search_mode_changed)
+        self.search_entry.connect(
+            "search-changed", lambda *_: self._filter.changed(Gtk.FilterChange.DIFFERENT)
+        )
         self.nav_view.connect("notify::visible-page", self._on_page_changed)
+        self.connect("close-request", self._on_close_request)
 
         search = Gio.SimpleAction.new("search", None)
         search.connect("activate", self._on_search_action)
@@ -63,18 +68,41 @@ class CursorsWindow(Adw.ApplicationWindow):
         self.stack.set_visible_child_name("loading")
         threading.Thread(target=self._load, daemon=True).start()
 
+    def _on_close_request(self, *_args) -> bool:
+        self._closing = True
+        self._pool.shutdown(wait=False, cancel_futures=True)
+        return False
+
     def _load(self) -> None:
-        dirs = search_dirs()
-        themes = find_themes(dirs)
+        try:
+            dirs = search_dirs()
+            themes = find_themes(dirs)
+        except Exception as e:
+            print(f"cursors: {e}", file=sys.stderr)
+            GLib.idle_add(self._failed, e)
+            return
         GLib.idle_add(self._loaded, dirs, themes)
 
+    def _failed(self, error: Exception) -> bool:
+        if self._closing:
+            return GLib.SOURCE_REMOVE
+        self._ready = True
+        self.empty_page.set_description(str(error))
+        self.stack.set_visible_child_name("empty")
+        return GLib.SOURCE_REMOVE
+
     def _loaded(self, dirs, themes: list[Theme]) -> bool:
+        if self._closing:
+            return GLib.SOURCE_REMOVE
         self.by_id = {t.id: t for t in themes}
         self._ready = True
         self.empty_page.set_description(
             "\n".join([_("Install cursor themes in one of these folders:"), *map(str, dirs)])
-            + ("\n\n" + _("Themes in ~/.icons need permission. See the main menu.")
-               if home_icons_hidden() else "")
+            + (
+                "\n\n" + _("Themes in ~/.icons need permission. See the main menu.")
+                if home_icons_hidden()
+                else ""
+            )
         )
         self._store.splice(0, 0, [ThemeItem(t) for t in themes])
         self._update_stack()
@@ -112,14 +140,21 @@ class CursorsWindow(Adw.ApplicationWindow):
         _card(list_item).show_samples([])
 
     def _load_samples(self, list_item: Gtk.ListItem, item: ThemeItem) -> None:
-        if not item.bound:
+        if self._closing or not item.bound:
             return
-        frames = sample_frames(item.theme, self.by_id, SAMPLES, SAMPLE_SIZE)
-        GLib.idle_add(self._samples_loaded, list_item, item, frames)
+        try:
+            frames = sample_frames(item.theme, self.by_id, SAMPLES, SAMPLE_SIZE)
+        except Exception as e:
+            print(f"cursors: {item.theme.id}: {e}", file=sys.stderr)
+            return
+        if not self._closing:
+            GLib.idle_add(self._samples_loaded, list_item, item, frames)
 
     def _samples_loaded(self, list_item: Gtk.ListItem, item: ThemeItem, frames) -> bool:
+        if self._closing:
+            return GLib.SOURCE_REMOVE
         if item.bound and list_item.get_item() is item:
-            _card(list_item).show_samples([to_texture(f) for f in frames])
+            _card(list_item).show_samples([to_texture(f, SAMPLE_SIZE) for f in frames])
         return GLib.SOURCE_REMOVE
 
     def _on_activate(self, _grid, position: int) -> None:
@@ -140,6 +175,10 @@ class CursorsWindow(Adw.ApplicationWindow):
         if self.nav_view.get_visible_page() is self.themes_page:
             self.search_bar.set_search_mode(not self.search_bar.get_search_mode())
 
+    def _on_search_mode_changed(self, bar: Gtk.SearchBar, _pspec) -> None:
+        if not bar.get_search_mode():
+            self.search_entry.set_text("")
+
 
 class ThemeCard(Gtk.Box):
     def __init__(self):
@@ -147,8 +186,9 @@ class ThemeCard(Gtk.Box):
         self.add_css_class("card")
         self.add_css_class("activatable")
         self.pictures = [
-            Gtk.Picture(can_shrink=False, visible=False,
-                        accessible_role=Gtk.AccessibleRole.PRESENTATION)
+            Gtk.Picture(
+                can_shrink=False, visible=False, accessible_role=Gtk.AccessibleRole.PRESENTATION
+            )
             for _name in SAMPLES
         ]
         samples = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, height_request=SAMPLE_SIZE)
@@ -156,8 +196,15 @@ class ThemeCard(Gtk.Box):
             samples.append(picture)
         self.name = Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=20)
         self.name.add_css_class("heading")
-        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, hexpand=True,
-                       margin_top=18, margin_bottom=18, margin_start=18, margin_end=18)
+        body = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=12,
+            hexpand=True,
+            margin_top=18,
+            margin_bottom=18,
+            margin_start=18,
+            margin_end=18,
+        )
         body.append(samples)
         body.append(self.name)
         self.append(body)

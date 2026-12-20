@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import os
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,12 +25,16 @@ def _toc(data: bytes, name: str) -> list[tuple[int, int]]:
         raise ValueError(f"{name} is not an Xcursor file")
     try:
         header_size, _version, ntoc = struct.unpack_from("<III", data, 4)
+        if header_size < 16 or header_size > len(data) or ntoc > (len(data) - header_size) // 12:
+            raise ValueError(f"truncated Xcursor file {name}")
         entries = [struct.unpack_from("<III", data, header_size + i * 12) for i in range(ntoc)]
     except struct.error as e:
         raise ValueError(f"truncated Xcursor file {name}") from e
     images = [(size, pos) for kind, size, pos in entries if kind == _IMAGE_TYPE]
     if not images:
         raise ValueError(f"{name} has no images")
+    if any(size <= 0 for size, _pos in images):
+        raise ValueError(f"bad image size in {name}")
     return images
 
 
@@ -38,9 +43,14 @@ def closest_size(available, size: int) -> int:
 
 
 def _read_toc(f, name: str) -> list[tuple[int, int]]:
+    f.seek(0, os.SEEK_END)
+    total = f.tell()
+    f.seek(0)
     head = f.read(16)
     if head[:4] == b"Xcur" and len(head) == 16:
         header_size, _v, ntoc = struct.unpack_from("<III", head, 4)
+        if header_size < 16 or header_size > total or ntoc > (total - header_size) // 12:
+            raise ValueError(f"truncated Xcursor file {name}")
         head += f.read(header_size - 16 + ntoc * 12)
     return _toc(head, name)
 
@@ -58,20 +68,28 @@ def read_frames(path: Path, size: int | None = None) -> list[Frame]:
     """
     frames = []
     with path.open("rb") as f:
+        file_size = os.fstat(f.fileno()).st_size
         toc = _read_toc(f, path.name)
         if size is not None:
             best = closest_size({s for s, _p in toc}, size)
             toc = [(s, p) for s, p in toc if s == best]
-        for _toc_size, pos in toc:
+        for toc_size, pos in toc:
             f.seek(pos)
             header = f.read(36)
             if len(header) < 36:
                 raise ValueError(f"truncated Xcursor file {path.name}")
             _h, _t, nominal, _v, width, height, xhot, yhot, delay = struct.unpack("<9I", header)
+            if _h != 36 or _t != _IMAGE_TYPE:
+                raise ValueError(f"bad image chunk in {path.name}")
+            if nominal <= 0 or nominal != toc_size:
+                raise ValueError(f"bad image size in {path.name}")
             if not width or not height or width > 0x7FFF or height > 0x7FFF:
                 raise ValueError(f"bad image size in {path.name}")
-            pixels = f.read(width * height * 4)
-            if len(pixels) != width * height * 4:
+            nbytes = width * height * 4
+            if nbytes > file_size - (pos + 36):
+                raise ValueError(f"truncated image in {path.name}")
+            pixels = f.read(nbytes)
+            if len(pixels) != nbytes:
                 raise ValueError(f"truncated image in {path.name}")
             if xhot > width or yhot > height:
                 raise ValueError(f"hotspot outside the image in {path.name}")
@@ -92,13 +110,18 @@ def frames_for_size(frames: list[Frame], size: int) -> list[Frame]:
 
 def scaled(frame: Frame, size: int) -> tuple[int, int, int, int]:
     """Width, height and hotspot of `frame` drawn at nominal `size`."""
+    if frame.size <= 0:
+        raise ValueError("cursor image has no nominal size")
     if size == frame.size:
         return frame.width, frame.height, frame.xhot, frame.yhot
     factor = size / frame.size
     width = max(1, round(frame.width * factor))
     height = max(1, round(frame.height * factor))
-    return width, height, min(round(frame.xhot * factor), width - 1), min(
-        round(frame.yhot * factor), height - 1
+    return (
+        width,
+        height,
+        min(round(frame.xhot * factor), width - 1),
+        min(round(frame.yhot * factor), height - 1),
     )
 
 
@@ -117,7 +140,7 @@ def to_texture(frame: Frame, size: int | None = None):
         return texture
     width, height, _x, _y = scaled(frame, size)
     downloader = Gdk.TextureDownloader.new(texture)
-    downloader.set_format(Gdk.MemoryFormat.R8G8B8A8)
+    downloader.set_format(Gdk.MemoryFormat.R8G8B8A8_PREMULTIPLIED)
     data, stride = downloader.download_bytes()
     pixbuf = GdkPixbuf.Pixbuf.new_from_bytes(
         data, GdkPixbuf.Colorspace.RGB, True, 8, frame.width, frame.height, stride
@@ -128,7 +151,7 @@ def to_texture(frame: Frame, size: int | None = None):
     return Gdk.MemoryTexture.new(
         width,
         height,
-        Gdk.MemoryFormat.R8G8B8A8 if resized.get_has_alpha() else Gdk.MemoryFormat.R8G8B8,
+        Gdk.MemoryFormat.R8G8B8A8_PREMULTIPLIED,
         resized.read_pixel_bytes(),
         resized.get_rowstride(),
     )

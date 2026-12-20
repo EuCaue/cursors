@@ -11,6 +11,11 @@ jobs:
     container:
       image: ubuntu:26.04
     steps:
+      - name: Install checkout dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git
       - name: Checkout
         uses: actions/checkout@v4
       - name: Build
