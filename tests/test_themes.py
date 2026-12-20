@@ -72,10 +72,70 @@ def test_find_themes_cache_reuses_index_and_invalidates(tmp_path):
         themes_mod._read_index_file = original
 
     index = tmp_path / "a" / "index.theme"
-    index.write_text("[Icon Theme]\nName=Beta\n")
+    index.write_text("[Icon Theme]\nName=Gamma\n")
     st = index.stat()
     os.utime(index, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
-    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Beta"]
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Gamma"]
+
+
+def test_find_themes_invalidates_same_size_replacement(tmp_path):
+    import os
+
+    cache = tmp_path / "cache.json"
+    make_theme(tmp_path, "a", {"default": None}, "[Icon Theme]\nName=Alpha\n")
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Alpha"]
+    index = tmp_path / "a" / "index.theme"
+    st = index.stat()
+    replacement = tmp_path / "a" / "index.theme.new"
+    replacement.write_text("[Icon Theme]\nName=Gamma\n")
+    os.utime(replacement, ns=(st.st_atime_ns, st.st_mtime_ns))
+    os.replace(replacement, index)
+    assert index.stat().st_size == st.st_size
+    assert index.stat().st_mtime_ns == st.st_mtime_ns
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Gamma"]
+
+
+def test_find_themes_does_not_cache_missing_index(tmp_path):
+    import json
+
+    cache = tmp_path / "cache.json"
+    make_theme(tmp_path, "a", {"default": None}, None)
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["a"]
+    if cache.exists():
+        assert json.loads(cache.read_text()) == {}
+    index = tmp_path / "a" / "index.theme"
+    index.write_text("[Icon Theme]\nName=Alpha\n")
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Alpha"]
+    index.unlink()
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["a"]
+    assert json.loads(cache.read_text()) == {}
+
+
+def test_find_themes_does_not_cache_failed_index_read(tmp_path):
+    import json
+
+    import cursors.themes as themes_mod
+
+    cache = tmp_path / "cache.json"
+    make_theme(tmp_path, "a", {"default": None}, "[Icon Theme]\nName=Alpha\n")
+    original = themes_mod._read_index_file
+
+    def fail(*_args):
+        return None
+
+    themes_mod._read_index_file = fail
+    try:
+        assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["a"]
+    finally:
+        themes_mod._read_index_file = original
+    assert not cache.exists() or json.loads(cache.read_text()) == {}
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Alpha"]
+
+
+def test_find_themes_sorts_ties_by_id(tmp_path):
+    make_theme(tmp_path, "b", {"default": None}, "[Icon Theme]\nName=Same\n")
+    make_theme(tmp_path, "a", {"default": None}, "[Icon Theme]\nName=Same\n")
+    assert [t.id for t in find_themes([tmp_path])] == ["a", "b"]
 
 
 def test_find_themes_ignores_corrupt_cache(tmp_path):

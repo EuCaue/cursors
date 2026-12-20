@@ -33,6 +33,7 @@ class SearchTerm:
     text: str
     negate: bool
     pattern: re.Pattern[str] | None
+    folded: str = ""
 
 
 Query = tuple[SearchTerm, ...]
@@ -121,12 +122,12 @@ def _parse_index(text: str, fallback_name: str) -> tuple[str, tuple[str, ...]]:
     return name or fallback_name, parents
 
 
-def _read_index_file(index_path: str, fallback_name: str) -> tuple[str, tuple[str, ...]]:
+def _read_index_file(index_path: str, fallback_name: str) -> tuple[str, tuple[str, ...]] | None:
     try:
         with open(index_path, encoding="utf-8", errors="replace") as f:
             text = f.read()
     except OSError:
-        return fallback_name, ()
+        return None
     return _parse_index(text, fallback_name)
 
 
@@ -174,36 +175,40 @@ def find_themes(dirs: list[Path], cache_path: Path | None = None) -> list[Theme]
                 if not os.path.isdir(cursors):
                     continue
                 index_path = os.path.join(entry.path, "index.theme")
+                name, parents = entry.name, ()
                 try:
                     st = os.stat(index_path)
                 except OSError:
-                    name, parents = entry.name, ()
-                    sig = None
+                    pass
                 else:
-                    sig = (st.st_mtime_ns, st.st_size)
+                    sig = [st.st_mtime_ns, st.st_size, st.st_ctime_ns, st.st_ino]
                     cached = cache.get(entry.path)
                     if (
                         isinstance(cached, list)
-                        and len(cached) == 4
-                        and cached[0] == sig[0]
-                        and cached[1] == sig[1]
-                        and isinstance(cached[2], str)
-                        and isinstance(cached[3], list)
+                        and len(cached) == 6
+                        and cached[:4] == sig
+                        and isinstance(cached[4], str)
+                        and isinstance(cached[5], list)
                     ):
-                        name = cached[2]
-                        parents = tuple(p for p in cached[3] if isinstance(p, str))
+                        name = cached[4]
+                        parents = tuple(p for p in cached[5] if isinstance(p, str))
+                        entry_value = [*sig, name, list(parents)]
                     else:
-                        name, parents = _read_index_file(index_path, entry.name)
-                        dirty = True
-                if sig is not None:
-                    entry_value = [sig[0], sig[1], name, list(parents)]
-                    updated[entry.path] = entry_value
-                    if cache.get(entry.path) != entry_value:
-                        dirty = True
+                        parsed = _read_index_file(index_path, entry.name)
+                        if parsed is None:
+                            entry_value = None
+                        else:
+                            name, parents = parsed
+                            entry_value = [*sig, name, list(parents)]
+                            dirty = True
+                    if entry_value is not None:
+                        updated[entry.path] = entry_value
+                        if cache.get(entry.path) != entry_value:
+                            dirty = True
                 found[entry.name] = Theme(entry.name, name, Path(cursors), parents)
     if cache_path is not None and (dirty or len(updated) != len(cache)):
         _save_index_cache(cache_path, updated)
-    return sorted(found.values(), key=lambda t: t.name.casefold())
+    return sorted(found.values(), key=lambda t: (t.name.casefold(), t.id.casefold()))
 
 
 def _is_subsequence(term: str, field: str) -> bool:
@@ -228,7 +233,8 @@ def compile_query(query: str) -> Query:
                 pattern = None
         else:
             text = token
-        terms.append(SearchTerm(text, negate, pattern))
+        folded = text.casefold() if pattern is None else ""
+        terms.append(SearchTerm(text, negate, pattern, folded))
     return tuple(terms)
 
 
@@ -238,9 +244,8 @@ def matches_query(query: Query, theme: Theme) -> bool:
         if term.pattern is not None:
             matched = any(term.pattern.search(field) for field in fields)
         else:
-            folded_term = term.text.casefold()
             matched = any(
-                _is_subsequence(folded_term, field)
+                _is_subsequence(term.folded, field)
                 for field in (theme.folded_name, theme.folded_id)
             )
         if matched == term.negate:
@@ -255,7 +260,7 @@ def matches_theme(query: str, theme: Theme) -> bool:
 def find_theme(themes: Iterable[Theme], identifier: str) -> Theme | None:
     target = identifier.casefold()
     for theme in themes:
-        if theme.id.casefold() == target or theme.name.casefold() == target:
+        if theme.folded_id == target or theme.folded_name == target:
             return theme
     return None
 

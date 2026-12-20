@@ -72,6 +72,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._current_theme: Theme | None = None
         self._tour_popover: Gtk.Popover | None = None
         self._tour_target: Gtk.Widget | None = None
+        self._tour_timer = 0
         self._tour_steps: list[tuple[Gtk.Widget, str, str]] = []
         self._tour_index = 0
         self._favorites = load_favorites()
@@ -114,6 +115,7 @@ class CursorsWindow(Adw.ApplicationWindow):
 
     def _on_close_request(self, *_args) -> bool:
         self._closing = True
+        self._cancel_tour_timer()
         self._pool.shutdown(wait=False, cancel_futures=True)
         return False
 
@@ -152,7 +154,6 @@ class CursorsWindow(Adw.ApplicationWindow):
                 else ""
             )
         )
-        self._store.splice(0, 0, [ThemeItem(t) for t in themes])
         if current is None and os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
             try:
                 current = detect_gtk_cursor()
@@ -162,6 +163,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._current_theme = (
             find_theme(themes, current.theme) if current is not None and current.theme else None
         )
+        self._store.splice(0, 0, [ThemeItem(t) for t in themes])
         self._update_current_button()
         self._update_cards_current()
         self._update_stack()
@@ -173,7 +175,13 @@ class CursorsWindow(Adw.ApplicationWindow):
             self.start_welcome_tour()
         return GLib.SOURCE_REMOVE
 
+    def _cancel_tour_timer(self) -> None:
+        if self._tour_timer:
+            GLib.source_remove(self._tour_timer)
+            self._tour_timer = 0
+
     def start_welcome_tour(self) -> None:
+        self._cancel_tour_timer()
         if self._tour_popover is not None:
             old = self._tour_popover
             self._tour_popover = None
@@ -182,18 +190,19 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._clear_tour_target()
         if self.nav_view.get_visible_page() is not self.themes_page:
             self.nav_view.pop_to_tag("themes")
-            GLib.timeout_add(300, self._begin_welcome_tour)
+            self._tour_timer = GLib.timeout_add(300, self._begin_welcome_tour)
             return
         self._begin_welcome_tour()
 
     def _begin_welcome_tour(self) -> bool:
-        if self._closing:
+        self._tour_timer = 0
+        if self._closing or self.nav_view.get_visible_page() is not self.themes_page:
             return GLib.SOURCE_REMOVE
         self._tour_steps = [
             (
                 self.search_button,
                 _("Find a Cursor Theme"),
-                _("Search by name. Use !term to exclude themes and /pattern/ for regex."),
+                _("Search by name or ID. Use !term to exclude themes and /pattern/ for regex."),
             ),
             (
                 self.favorites_button,
@@ -206,7 +215,7 @@ class CursorsWindow(Adw.ApplicationWindow):
                 _("Click the current theme indicator to select it in the gallery."),
             ),
         ]
-        if self._store.get_n_items():
+        if self.stack.get_visible_child_name() == "grid" and self._filtered.get_n_items() > 0:
             card = self._first_visible_card()
             target = card if card is not None else self.grid
             self._tour_steps.append(
@@ -218,7 +227,6 @@ class CursorsWindow(Adw.ApplicationWindow):
             )
         self._tour_index = 0
         self._show_tour_step()
-        self._mark_tour_seen()
         return GLib.SOURCE_REMOVE
 
     def _mark_tour_seen(self) -> None:
@@ -276,6 +284,10 @@ class CursorsWindow(Adw.ApplicationWindow):
         content.append(buttons)
         popover = Gtk.Popover()
         popover.set_child(content)
+        popover.update_property(
+            [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION],
+            [title, body],
+        )
         popover.connect("closed", self._on_tour_closed)
         self._tour_popover = popover
         popover.set_parent(target)
@@ -291,6 +303,13 @@ class CursorsWindow(Adw.ApplicationWindow):
         if self._tour_target is not None:
             self._tour_target.remove_css_class("tour-highlight")
             self._tour_target = None
+
+    def _close_tour_for_target(self, target: Gtk.Widget) -> None:
+        if target is not self._tour_target:
+            return
+        self._clear_tour_target()
+        if self._tour_popover is not None:
+            self._tour_popover.popdown()
 
     def _on_tour_skip(self, *_args) -> None:
         if self._tour_popover is not None:
@@ -483,7 +502,8 @@ class CursorsWindow(Adw.ApplicationWindow):
                 card.set_current(is_current)
             self._request_samples(list_item, item)
 
-    def _card_unmapped(self, _card: Gtk.Widget, list_item: Gtk.ListItem) -> None:
+    def _card_unmapped(self, card: Gtk.Widget, list_item: Gtk.ListItem) -> None:
+        self._close_tour_for_target(card)
         item = list_item.get_item()
         if isinstance(item, ThemeItem):
             item.token += 1
@@ -500,26 +520,24 @@ class CursorsWindow(Adw.ApplicationWindow):
         card.name.set_label(item.theme.name)
         card.name.set_tooltip_text(item.theme.name)
         card.set_theme(item.theme, item.theme.id in self._favorites)
+        card.list_item = list_item
         is_current = self._current_theme is not None and item.theme.id == self._current_theme.id
         card.set_current(is_current)
         self._cards[item.theme.id] = card
-        list_item.set_accessible_label(
-            _("{name}, current theme").format(name=item.theme.name)
-            if is_current
-            else item.theme.name
-        )
         card.show_samples([])
         self._request_samples(list_item, item)
 
     def _unbind_card(self, _factory, list_item: Gtk.ListItem) -> None:
         item = _item(list_item)
         card = _card(list_item)
+        self._close_tour_for_target(card)
         item.bound = False
         item.token += 1
         self._cancel_sample_task(item)
         self._cancel_sample_timer(item)
         if self._cards.get(item.theme.id) is card:
             del self._cards[item.theme.id]
+        card.list_item = None
         card.show_samples([])
 
     @staticmethod
@@ -578,7 +596,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         except Exception as e:
             print(f"cursors: {item.theme.id}: {e}", file=sys.stderr)
             return
-        if frames and not self._closing:
+        if not self._closing and item.bound and item.token == token:
             GLib.idle_add(self._samples_loaded, list_item, item, token, frames)
 
     def _samples_loaded(self, list_item: Gtk.ListItem, item: ThemeItem, token: int, frames) -> bool:
@@ -631,6 +649,8 @@ class ThemeCard(Gtk.Overlay):
         super().__init__()
         self._on_favorite = on_favorite
         self._theme_id: str | None = None
+        self._theme_name = ""
+        self.list_item: Gtk.ListItem | None = None
         self._updating = False
         self.pictures = [
             Gtk.Picture(
@@ -686,9 +706,16 @@ class ThemeCard(Gtk.Overlay):
 
     def set_current(self, current: bool) -> None:
         self.current_badge.set_visible(current)
+        if self.list_item is not None:
+            self.list_item.set_accessible_label(
+                _("{name}, current theme").format(name=self._theme_name)
+                if current
+                else self._theme_name
+            )
 
     def set_theme(self, theme: Theme, favorite: bool) -> None:
         self._theme_id = theme.id
+        self._theme_name = theme.name
         self._updating = True
         try:
             self.favorite_button.set_active(favorite)

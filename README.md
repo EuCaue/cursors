@@ -18,7 +18,7 @@
 
 - Every installed cursor theme in one gallery, with search. The gallery shows the number of visible themes and updates it with the search.
 - A current theme indicator shows the configured cursor theme and size. Click it to jump to and highlight that theme.
-- Search matches fuzzily. Use `!term` to exclude themes. A leading `-` is literal text, so `-White` finds names containing `-White`. Only `/regex/` terms are regular expressions.
+- Search matches theme names and IDs fuzzily. Use `!term` to exclude themes. A leading `-` is literal text, so `-White` finds names or IDs containing `-White`. Only `/regex/` terms are regular expressions.
 - Mark themes as favorites with the star on theme cards and theme pages, then filter the gallery with **Favorites**. Favorites persist between runs.
 - Copy a theme's name from its page menu.
 - Every cursor of a theme, grouped by use, with animation and a dot on the exact click point.
@@ -33,7 +33,7 @@ Open **Preferences** (`Ctrl+,`) to choose the apply method, then apply a theme f
 
 Methods: **Automatic**, **Custom command** and **Custom script**. Automatic maps the detected desktop to gsettings (GNOME, Cinnamon, MATE), KDE Plasma, Xfce or Hyprland. Sway and desktops without a mapping need a custom command or script.
 
-Commands support the `{theme}` and `{size}` placeholders and receive `CURSORS_THEME` and `CURSORS_SIZE` environment variables. Custom scripts also receive the theme name and size as arguments. Example custom command: `my-cursor-theme {theme} {size}`.
+Commands support the `{theme}` and `{size}` placeholders and receive `CURSORS_THEME` and `CURSORS_SIZE` environment variables. Custom scripts also receive the theme ID and size as arguments. Example custom command: `my-cursor-theme {theme} {size}`.
 
 When Cursors runs as a Flatpak, applying a theme runs a command on the host and needs explicit permission:
 
