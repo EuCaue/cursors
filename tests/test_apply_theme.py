@@ -85,7 +85,7 @@ def test_run_apply_flatpak_prefixes_flatpak_spawn(tmp_path):
     bindir = tmp_path / "bin"
     bindir.mkdir()
     spawn = bindir / "flatpak-spawn"
-    spawn.write_text('#!/bin/sh\nshift\nexec "$@"\n')
+    spawn.write_text('#!/bin/sh\nwhile [ "${1#--}" != "$1" ]; do shift; done\nexec "$@"\n')
     spawn.chmod(0o755)
     env = dict(os.environ)
     env["PATH"] = f"{bindir}:/usr/bin:/bin"
