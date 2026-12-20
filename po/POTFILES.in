@@ -4,6 +4,7 @@ data/io.github.eucaue.cursors.metainfo.xml.in
 src/cursor_cell.py
 src/main.py
 src/names.py
+src/preferences.py
 src/shortcuts-dialog.ui
 src/test_scene.py
 src/theme-page.ui
