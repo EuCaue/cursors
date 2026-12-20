@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+import pytest
+
+from cursors.apply_theme import (
+    ApplySettings,
+    auto_mode,
+    build_argv,
+    load_settings,
+    run_apply,
+    save_settings,
+)
+
+
+def test_settings_round_trip_and_corrupt_fallback(tmp_path):
+    path = tmp_path / "settings.json"
+    saved = save_settings(ApplySettings("command", "set-cursor {theme} {size}", ""), path)
+    assert saved == path
+    assert load_settings(path) == ApplySettings("command", "set-cursor {theme} {size}", "")
+    path.write_text("{bad")
+    assert load_settings(path) == ApplySettings()
+
+
+def test_auto_detects_desktop_and_builds_preset():
+    assert auto_mode("ubuntu:GNOME") == "gnome"
+    assert auto_mode("KDE") == "kde"
+    assert auto_mode("Hyprland") == "hyprland"
+    assert auto_mode("LXQt") is None
+    argv = build_argv(ApplySettings(mode="gnome"), "Bibata Modern", 32, "GNOME")
+    assert argv[:2] == ["/bin/sh", "-c"]
+    assert "'Bibata Modern'" in argv[2]
+
+
+def test_unknown_desktop_and_missing_script_raise():
+    with pytest.raises(ValueError, match="desktop"):
+        build_argv(ApplySettings(mode="auto"), "Adwaita", 24, "LXQt")
+    with pytest.raises(ValueError, match="Script"):
+        build_argv(ApplySettings(mode="script", script="/missing/script"), "Adwaita", 24)
+
+
+def test_theme_name_is_shell_quoted():
+    argv = build_argv(
+        ApplySettings(mode="command", command="printf %s {theme}"),
+        "Foo Bar; rm -rf /tmp/x",
+        24,
+    )
+    assert argv[2] == "printf %s 'Foo Bar; rm -rf /tmp/x'"
+
+
+def test_run_apply_script_receives_args_and_env(tmp_path):
+    script = tmp_path / "apply.sh"
+    script.write_text(
+        '#!/bin/sh\nprintf "%s|%s|%s|%s" "$1" "$2" "$CURSORS_THEME" "$CURSORS_SIZE"\n'
+    )
+    script.chmod(0o755)
+    result = run_apply(
+        ApplySettings(mode="script", script=str(script)), "Bibata Modern", 32, flatpak=False
+    )
+    assert result.returncode == 0
+    assert result.stdout == "Bibata Modern|32|Bibata Modern|32"

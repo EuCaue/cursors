@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+import json
+import os
+import shlex
+import subprocess
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+MODES = (
+    "auto",
+    "gnome",
+    "cinnamon",
+    "mate",
+    "kde",
+    "xfce",
+    "hyprland",
+    "command",
+    "script",
+)
+
+PRESET_COMMANDS = {
+    "gnome": (
+        "gsettings set org.gnome.desktop.interface cursor-theme {theme} && "
+        "gsettings set org.gnome.desktop.interface cursor-size {size}"
+    ),
+    "cinnamon": (
+        "gsettings set org.cinnamon.desktop.interface cursor-theme {theme} && "
+        "gsettings set org.cinnamon.desktop.interface cursor-size {size}"
+    ),
+    "mate": (
+        "gsettings set org.mate.peripherals-mouse cursor-theme {theme} && "
+        "gsettings set org.mate.peripherals-mouse cursor-size {size}"
+    ),
+    "kde": (
+        "bin=$(command -v kwriteconfig6 || command -v kwriteconfig5) || "
+        '{ echo "kwriteconfig6/5 not found" >&2; exit 1; }; '
+        '"$bin" --file kcminputrc --group Mouse --key cursorTheme {theme} && '
+        '"$bin" --file kcminputrc --group Mouse --key cursorSize {size} && '
+        "plasma-apply-cursortheme {theme} --size {size} && "
+        "if command -v dbus-send >/dev/null 2>&1; then "
+        "dbus-send --session --type=signal /KGlobalSettings "
+        "org.kde.KGlobalSettings.notifyChange int32:5 int32:0; fi"
+    ),
+    "xfce": (
+        "xfconf-query -c xsettings -p /Gtk/CursorThemeName -n -t string -s {theme} && "
+        "xfconf-query -c xsettings -p /Gtk/CursorThemeSize -n -t int -s {size}"
+    ),
+    "hyprland": "hyprctl setcursor {theme} {size}",
+}
+
+
+@dataclass(frozen=True)
+class ApplySettings:
+    mode: str = "auto"
+    command: str = ""
+    script: str = ""
+
+
+def default_settings_path(env: Mapping[str, str] | None = None, home: Path | None = None) -> Path:
+    environ = os.environ if env is None else env
+    base_home = Path.home() if home is None else home
+    config_home = environ.get("XDG_CONFIG_HOME")
+    config_dir = Path(config_home) if config_home else base_home / ".config"
+    return config_dir / "cursors" / "settings.json"
+
+
+def load_settings(path: Path | None = None) -> ApplySettings:
+    target = default_settings_path() if path is None else path
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ApplySettings()
+    if not isinstance(data, dict):
+        return ApplySettings()
+    mode = data.get("mode")
+    if not isinstance(mode, str) or mode not in MODES:
+        mode = "auto"
+    command = data.get("command")
+    if not isinstance(command, str):
+        command = ""
+    script = data.get("script")
+    if not isinstance(script, str):
+        script = ""
+    return ApplySettings(mode, command, script)
+
+
+def save_settings(settings: ApplySettings, path: Path | None = None) -> Path:
+    target = default_settings_path() if path is None else path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "mode": settings.mode,
+        "command": settings.command,
+        "script": settings.script,
+    }
+    target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return target
+
+
+def auto_mode(desktop: str) -> str | None:
+    value = desktop.lower()
+    if any(name in value for name in ("gnome", "ubuntu", "unity")):
+        return "gnome"
+    if "cinnamon" in value:
+        return "cinnamon"
+    if "mate" in value:
+        return "mate"
+    if "kde" in value:
+        return "kde"
+    if "xfce" in value:
+        return "xfce"
+    if "hyprland" in value:
+        return "hyprland"
+    return None
+
+
+def expand_command(template: str, theme: str, size: int) -> str:
+    return template.replace("{theme}", shlex.quote(theme)).replace("{size}", str(int(size)))
+
+
+def build_argv(settings: ApplySettings, theme: str, size: int, desktop: str = "") -> list[str]:
+    mode = settings.mode if settings.mode in MODES else "auto"
+    if mode == "auto":
+        resolved = auto_mode(desktop)
+        if resolved is None:
+            raise ValueError(
+                "Could not detect the desktop for the automatic apply command; "
+                "choose a preset or custom command"
+            )
+        mode = resolved
+    if mode == "command":
+        template = settings.command.strip()
+        if not template:
+            raise ValueError("No apply command configured")
+        return ["/bin/sh", "-c", expand_command(template, theme, size)]
+    if mode == "script":
+        raw = settings.script.strip()
+        if not raw:
+            raise ValueError("No apply script configured")
+        path = Path(raw).expanduser()
+        if not path.is_file():
+            raise ValueError(f"Script not found: {path}")
+        if not os.access(path, os.X_OK):
+            raise ValueError(f"Script is not executable: {path}")
+        return [str(path), theme, str(size)]
+    template = PRESET_COMMANDS[mode]
+    return ["/bin/sh", "-c", expand_command(template, theme, size)]
+
+
+def run_apply(
+    settings: ApplySettings,
+    theme: str,
+    size: int,
+    *,
+    desktop: str = "",
+    env: Mapping[str, str] | None = None,
+    flatpak: bool | None = None,
+    timeout: int = 60,
+) -> subprocess.CompletedProcess[str]:
+    argv = build_argv(settings, theme, size, desktop)
+    if flatpak is None:
+        flatpak = Path("/.flatpak-info").exists()
+    if flatpak:
+        argv = ["flatpak-spawn", "--host", *argv]
+    run_env = dict(os.environ if env is None else env)
+    run_env["CURSORS_THEME"] = theme
+    run_env["CURSORS_SIZE"] = str(size)
+    return subprocess.run(
+        argv,
+        capture_output=True,
+        text=True,
+        env=run_env,
+        timeout=timeout,
+    )
