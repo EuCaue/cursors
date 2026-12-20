@@ -184,7 +184,13 @@ def run_apply(
         flatpak = Path("/.flatpak-info").exists()
     argv = build_argv(settings, theme, size, desktop, flatpak=flatpak)
     if flatpak:
-        argv = ["flatpak-spawn", "--host", *argv]
+        argv = [
+            "flatpak-spawn",
+            "--host",
+            f"--env=CURSORS_THEME={theme}",
+            f"--env=CURSORS_SIZE={size}",
+            *argv,
+        ]
     run_env = dict(os.environ if env is None else env)
     run_env["CURSORS_THEME"] = theme
     run_env["CURSORS_SIZE"] = str(size)
