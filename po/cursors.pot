@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 03:58-0300\n"
+"POT-Creation-Date: 2026-12-20 04:16-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -67,9 +67,9 @@ msgstr ""
 
 #: data/io.github.eucaue.cursors.metainfo.xml.in:13
 msgid ""
-"Search matches fuzzily. Use !term to exclude themes. A leading - is literal "
-"text, so -White finds names containing -White. Only /regex/ terms are "
-"regular expressions."
+"Search matches theme names and IDs fuzzily. Use !term to exclude themes. A "
+"leading - is literal text, so -White finds names or IDs containing -White. "
+"Only /regex/ terms are regular expressions."
 msgstr ""
 
 #: data/io.github.eucaue.cursors.metainfo.xml.in:14
@@ -115,19 +115,30 @@ msgid ""
 "applying reports an error."
 msgstr ""
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:37
+#: data/io.github.eucaue.cursors.metainfo.xml.in:20
+msgid ""
+"Inside the Flatpak, themes in ~/.icons are hidden by default. To also show "
+"them, run this optional command, then restart Cursors:"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:21
+msgid ""
+"flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.cursors"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:39
 msgid "Every cursor of a theme with its click point"
 msgstr ""
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:41
+#: data/io.github.eucaue.cursors.metainfo.xml.in:43
 msgid "All installed cursor themes"
 msgstr ""
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:45
+#: data/io.github.eucaue.cursors.metainfo.xml.in:47
 msgid "Test area with the real pointer"
 msgstr ""
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:59
+#: data/io.github.eucaue.cursors.metainfo.xml.in:61
 msgid ""
 "First release. Browse every installed cursor theme, see each cursor at any "
 "size with its click point and animation, and try the cursors with your own "
@@ -585,7 +596,7 @@ msgid "Cursor Size"
 msgstr ""
 
 #: src/theme-page.ui:45 src/theme-page.ui:47 src/theme_page.py:170
-#: src/window.py:664 src/window.py:669 src/window.py:704
+#: src/window.py:684 src/window.py:689 src/window.py:731
 msgid "Add to Favorites"
 msgstr ""
 
@@ -624,7 +635,7 @@ msgstr ""
 msgid "Could not apply theme: {error}"
 msgstr ""
 
-#: src/theme_page.py:170 src/window.py:704
+#: src/theme_page.py:170 src/window.py:731
 msgid "Remove from Favorites"
 msgstr ""
 
@@ -654,143 +665,144 @@ msgstr ""
 msgid "Cursor size, {size}"
 msgstr ""
 
-#: src/window.py:138
+#: src/window.py:140
 msgid "Could not load cursor themes"
 msgstr ""
 
-#: src/window.py:148
+#: src/window.py:150
 msgid "Install cursor themes in one of these folders:"
 msgstr ""
 
-#: src/window.py:150
+#: src/window.py:152
 msgid "Themes in ~/.icons need permission. See Preferences"
 msgstr ""
 
-#: src/window.py:195
+#: src/window.py:204
 msgid "Find a Cursor Theme"
 msgstr ""
 
-#: src/window.py:196
-msgid "Search by name. Use !term to exclude themes and /pattern/ for regex."
+#: src/window.py:205
+msgid ""
+"Search by name or ID. Use !term to exclude themes and /pattern/ for regex."
 msgstr ""
 
-#: src/window.py:200
+#: src/window.py:209
 msgid "Keep Favorites"
 msgstr ""
 
-#: src/window.py:201
+#: src/window.py:210
 msgid "Star themes and use Favorites to show only the ones you marked."
 msgstr ""
 
-#: src/window.py:205
+#: src/window.py:214
 msgid "Jump to the Current Theme"
 msgstr ""
 
-#: src/window.py:206
+#: src/window.py:215
 msgid "Click the current theme indicator to select it in the gallery."
 msgstr ""
 
-#: src/window.py:215
+#: src/window.py:224
 msgid "Preview and Apply"
 msgstr ""
 
-#: src/window.py:216
+#: src/window.py:225
 msgid "Open a theme to see every cursor, copy its name, or apply it."
 msgstr ""
 
-#: src/window.py:260
+#: src/window.py:268
 msgid "_Skip"
 msgstr ""
 
-#: src/window.py:263
+#: src/window.py:271
 msgid "_Back"
 msgstr ""
 
-#: src/window.py:268
+#: src/window.py:276
 msgid "_Done"
 msgstr ""
 
-#: src/window.py:268
+#: src/window.py:276
 msgid "_Next"
 msgstr ""
 
-#: src/window.py:344
+#: src/window.py:363
 #, python-brace-format
 msgid "{count} cursor theme"
 msgid_plural "{count} cursor themes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/window.py:349
+#: src/window.py:368
 #, python-brace-format
 msgid "{shown} of {total} cursor theme"
 msgid_plural "{shown} of {total} cursor themes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/window.py:357
+#: src/window.py:376
 msgid "No Favorites"
 msgstr ""
 
-#: src/window.py:358
+#: src/window.py:377
 msgid "Turn off Favorites to add themes"
 msgstr ""
 
-#: src/window.py:361 src/window.py:365 src/window.ui:197
+#: src/window.py:380 src/window.py:384 src/window.ui:197
 msgid "No Results"
 msgstr ""
 
-#: src/window.py:362
+#: src/window.py:381
 msgid "Try a different search or turn off Favorites"
 msgstr ""
 
-#: src/window.py:366 src/window.ui:198
+#: src/window.py:385 src/window.ui:198
 msgid "Try a different search"
 msgstr ""
 
-#: src/window.py:402
+#: src/window.py:421
 msgid "Could not save favorites"
 msgstr ""
 
-#: src/window.py:418
+#: src/window.py:437
 #, python-brace-format
 msgid "{theme} · {size} px"
 msgstr ""
 
-#: src/window.py:419
+#: src/window.py:438
 #, python-brace-format
 msgid "Current Cursor Theme: {theme}, {size} px"
 msgstr ""
 
-#: src/window.py:424
+#: src/window.py:443
 #, python-brace-format
 msgid "Current Cursor Theme: {theme}"
 msgstr ""
 
-#: src/window.py:426
+#: src/window.py:445
 msgid "Unknown"
 msgstr ""
 
-#: src/window.py:427 src/window.py:443
+#: src/window.py:446 src/window.py:462
 msgid "Current cursor theme not detected"
 msgstr ""
 
-#: src/window.py:447
+#: src/window.py:466
 #, python-brace-format
 msgid "Current theme \"{theme}\" is not installed"
 msgstr ""
 
-#: src/window.py:460
+#: src/window.py:479
 msgid "Current theme not found in the gallery"
 msgstr ""
 
-#: src/window.py:507
-#, python-brace-format
-msgid "{name}, current theme"
+#: src/window.py:703 src/window.py:704 src/window.ui:63
+msgid "Current Theme"
 msgstr ""
 
-#: src/window.py:683 src/window.py:684 src/window.ui:63
-msgid "Current Theme"
+#: src/window.py:711
+#, python-brace-format
+msgid "{name}, current theme"
 msgstr ""
 
 #: src/window.ui:37 src/window.ui:39

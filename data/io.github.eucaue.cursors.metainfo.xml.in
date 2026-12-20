@@ -10,13 +10,15 @@
     <p>A test area turns your real pointer into the theme's cursors, so you can try a theme without applying it.</p>
     <p>The gallery shows the number of visible themes and indicates the current configured cursor theme and size. Click the indicator to jump to and highlight that theme.</p>
     <p>Mark themes as favorites from theme cards or the theme page, then filter the gallery with Favorites. Favorites persist between runs. Copy a theme's name from the theme page menu. A first-run tour points out search, favorites, the current theme indicator and theme cards; rerun it from the main menu.</p>
-    <p>Search matches fuzzily. Use !term to exclude themes. A leading - is literal text, so -White finds names containing -White. Only /regex/ terms are regular expressions.</p>
+    <p>Search matches theme names and IDs fuzzily. Use !term to exclude themes. A leading - is literal text, so -White finds names or IDs containing -White. Only /regex/ terms are regular expressions.</p>
     <p>Apply a theme from its page with Automatic, Custom command or Custom script. Automatic uses the detected desktop command: gsettings for GNOME, Cinnamon and MATE, KDE Plasma, Xfce or Hyprland. Custom command supports the {theme} and {size} placeholders and the CURSORS_THEME and CURSORS_SIZE environment variables. Sway and desktops without an automatic mapping need a custom command or script.</p>
     <p>On Wayland the cursor role under the pointer cannot be detected, so the indicator shows only the configured theme and size.</p>
     <p>The Hyprland command runs hyprctl setcursor and needs a Hyprcursor-compatible theme. Legacy XCursor themes need a custom command that sets XCURSOR_THEME and XCURSOR_SIZE and reloads Hyprland.</p>
     <p>When installed as a Flatpak, applying a theme runs a command on the host. This needs explicit permission:</p>
     <p>flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cursors</p>
     <p>This permission lets the Flatpak run commands on the host, including the configured command or script. Grant it only if you trust Cursors and the command you configure. Without it, viewing and searching themes still work; applying reports an error.</p>
+    <p>Inside the Flatpak, themes in ~/.icons are hidden by default. To also show them, run this optional command, then restart Cursors:</p>
+    <p>flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.cursors</p>
   </description>
   <developer id="io.github.eucaue">
     <name translate="no">EuCaue</name>
