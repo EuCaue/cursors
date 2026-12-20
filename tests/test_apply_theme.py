@@ -81,7 +81,8 @@ def test_flatpak_script_defers_validation_to_host_shell():
     assert argv[-3:] == ["/host/only/apply.sh", "Adwaita", "24"]
 
 
-def test_run_apply_flatpak_prefixes_flatpak_spawn(tmp_path):
+def test_run_apply_flatpak_prefixes_flatpak_spawn(tmp_path, monkeypatch):
+    monkeypatch.setattr("cursors.apply_theme.flatpak_host_permission_missing", lambda: False)
     bindir = tmp_path / "bin"
     bindir.mkdir()
     spawn = bindir / "flatpak-spawn"
@@ -98,6 +99,28 @@ def test_run_apply_flatpak_prefixes_flatpak_spawn(tmp_path):
     )
     assert result.returncode == 0
     assert result.stdout == "ok"
+
+
+def test_run_apply_flatpak_requires_host_permission(monkeypatch):
+    monkeypatch.setattr("cursors.apply_theme.flatpak_host_permission_missing", lambda: True)
+    with pytest.raises(ValueError, match="permission"):
+        run_apply(ApplySettings(mode="command", command="printf ok"), "Adwaita", 24, flatpak=True)
+
+
+def test_flatpak_host_commands_allowed_reads_session_bus_policy():
+    from cursors.apply_theme import flatpak_host_commands_allowed
+
+    base = "[Application]\nname=x\n\n[Session Bus Policy]\norg.freedesktop.Flatpak={}\n"
+    assert not flatpak_host_commands_allowed(base.format("none"))
+    assert not flatpak_host_commands_allowed(base.format("see"))
+    assert flatpak_host_commands_allowed(base.format("talk"))
+    assert flatpak_host_commands_allowed(base.format("own"))
+    assert flatpak_host_commands_allowed("[Session Bus Policy]\norg.freedesktop.Flatpak.*=talk\n")
+    assert not flatpak_host_commands_allowed("[Context]\nshared=ipc;\n")
+    assert not flatpak_host_commands_allowed("[System Bus Policy]\norg.freedesktop.Flatpak=talk\n")
+    assert flatpak_host_commands_allowed(
+        "[Session Bus Policy]\norg.freedesktop.Flatpak=talk\n[Context]\nshared=ipc;\n"
+    )
 
 
 def test_modes_are_simplified_to_auto_command_script():

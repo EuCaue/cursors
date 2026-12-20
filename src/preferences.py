@@ -16,12 +16,16 @@ from .apply_theme import (
     ApplySettings,
     command_preview,
     default_settings_path,
+    flatpak_host_permission_missing,
     load_settings,
     save_settings,
 )
 from .themes import home_icons_hidden
 
 OVERRIDE_COMMAND = "flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.cursors"
+HOST_PERMISSION_COMMAND = (
+    "flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cursors"
+)
 
 
 class ApplyPreferencesDialog(Adw.PreferencesDialog):
@@ -109,6 +113,24 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._browse_row.connect("activated", self._on_browse)
         self._script_group.add(self._browse_row)
         page.add(self._script_group)
+
+        if flatpak_host_permission_missing():
+            host_permission_group = Adw.PreferencesGroup(
+                title=_("Flatpak Permission"),
+                description=_(
+                    "Applying a theme runs a command on the host for Automatic, Custom command "
+                    "and Custom script. Copy the command, run it in a terminal, then restart "
+                    "Cursors. Grant it only if you trust Cursors and the command you configure."
+                ),
+            )
+            copy_permission_row = Adw.ButtonRow(
+                title=_("_Copy Permission Command"),
+                use_underline=True,
+                start_icon_name="edit-copy-symbolic",
+            )
+            copy_permission_row.connect("activated", self._on_copy_host_permission)
+            host_permission_group.add(copy_permission_row)
+            page.add(host_permission_group)
 
         if home_icons_hidden():
             home_icons_group = Adw.PreferencesGroup(
@@ -199,6 +221,10 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
 
     def _on_copy_command(self, *_args) -> None:
         self.get_clipboard().set(OVERRIDE_COMMAND)
+        self.add_toast(Adw.Toast.new(_("Command copied")))
+
+    def _on_copy_host_permission(self, *_args) -> None:
+        self.get_clipboard().set(HOST_PERMISSION_COMMAND)
         self.add_toast(Adw.Toast.new(_("Command copied")))
 
     def _validate(self, *_args) -> None:

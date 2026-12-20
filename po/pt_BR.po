@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 00:57-0300\n"
+"POT-Creation-Date: 2026-12-20 02:37-0300\n"
 "PO-Revision-Date: 2026-12-09 03:08-0300\n"
 "Last-Translator: EuCaue\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -125,6 +125,8 @@ msgid ""
 "flatpak override --user --talk-name=org.freedesktop.Flatpak "
 "io.github.eucaue.cursors"
 msgstr ""
+"flatpak override --user --talk-name=org.freedesktop.Flatpak "
+"io.github.eucaue.cursors"
 
 #: data/io.github.eucaue.cursors.metainfo.xml.in:19
 msgid ""
@@ -160,38 +162,42 @@ msgstr ""
 "cursor em qualquer tamanho com o ponto de clique e a animação, e experimente "
 "os cursores com o seu próprio ponteiro."
 
-#: src/apply_theme.py:115 src/apply_theme.py:143
+#: src/apply_theme.py:142 src/apply_theme.py:170
 msgid ""
 "No automatic command for this desktop; choose Custom command or Custom script"
 msgstr ""
 "Nenhum comando automático para este desktop; escolha Comando personalizado "
 "ou Script personalizado"
 
-#: src/apply_theme.py:119
+#: src/apply_theme.py:146
 msgid "No command configured"
 msgstr "Nenhum comando configurado"
 
-#: src/apply_theme.py:122
+#: src/apply_theme.py:149
 msgid "No script configured"
 msgstr "Nenhum script configurado"
 
-#: src/apply_theme.py:149
+#: src/apply_theme.py:176
 msgid "Enter a command"
 msgstr "Digite um comando"
 
-#: src/apply_theme.py:154
+#: src/apply_theme.py:181
 msgid "Choose a script"
 msgstr "Escolha um script"
 
-#: src/apply_theme.py:165
+#: src/apply_theme.py:192
 #, python-brace-format
 msgid "Script not found: {path}"
 msgstr "Script não encontrado: {path}"
 
-#: src/apply_theme.py:167
+#: src/apply_theme.py:194
 #, python-brace-format
 msgid "Script is not executable: {path}"
 msgstr "Script não é executável: {path}"
+
+#: src/apply_theme.py:215
+msgid "Host commands need permission in the Flatpak. See Preferences"
+msgstr "Comandos no host precisam de permissão no Flatpak. Veja Preferências"
 
 #: src/cursor_cell.py:15 src/test_scene.py:49
 #, python-brace-format
@@ -403,101 +409,120 @@ msgstr "Aproximar"
 msgid "Zoom Out"
 msgstr "Afastar"
 
-#: src/preferences.py:30 src/shortcuts-dialog.ui:28
+#: src/preferences.py:34 src/shortcuts-dialog.ui:28
 msgid "Preferences"
 msgstr "Preferências"
 
-#: src/preferences.py:37
+#: src/preferences.py:41
 msgid "Automatic"
 msgstr "Automático"
 
-#: src/preferences.py:38
+#: src/preferences.py:42
 msgid "Custom command"
 msgstr "Comando personalizado"
 
-#: src/preferences.py:39
+#: src/preferences.py:43
 msgid "Custom script"
 msgstr "Script personalizado"
 
-#: src/preferences.py:43
+#: src/preferences.py:47
 msgid "Applying Cursor Themes"
 msgstr "Aplicando temas de cursor"
 
-#: src/preferences.py:45
+#: src/preferences.py:49
 msgid "_Method"
 msgstr "_Método"
 
-#: src/preferences.py:55
+#: src/preferences.py:59
 #, python-brace-format
 msgid "Use {{theme}} and {{size}}. Example: {command}"
 msgstr "Use {{theme}} e {{size}}. Exemplo: {command}"
 
-#: src/preferences.py:59
+#: src/preferences.py:63
 msgid "Current Command"
 msgstr "Comando atual"
 
-#: src/preferences.py:60
+#: src/preferences.py:64
 msgid "Placeholders are filled when applied"
 msgstr "Os placeholders são preenchidos ao aplicar"
 
-#: src/preferences.py:63 src/preferences.py:78
+#: src/preferences.py:67 src/preferences.py:82
 msgid "_Command"
 msgstr "_Comando"
 
-#: src/preferences.py:74
+#: src/preferences.py:78
 msgid "Custom Command"
 msgstr "Comando personalizado"
 
-#: src/preferences.py:89
+#: src/preferences.py:93
 msgid "Theme name and size are passed as arguments"
 msgstr "O nome do tema e o tamanho são passados como argumentos"
 
-#: src/preferences.py:91
+#: src/preferences.py:95
 msgid "Custom Script"
 msgstr "Script personalizado"
 
-#: src/preferences.py:95
+#: src/preferences.py:99
 msgid "_Script path"
 msgstr "_Caminho do script"
 
-#: src/preferences.py:105
+#: src/preferences.py:109
 msgid "_Select Script…"
 msgstr "_Selecionar script…"
 
-#: src/preferences.py:115
+#: src/preferences.py:119
+msgid "Flatpak Permission"
+msgstr "Permissão no Flatpak"
+
+#: src/preferences.py:121
+msgid ""
+"Applying a theme runs a command on the host for Automatic, Custom command "
+"and Custom script. Copy the command, run it in a terminal, then restart "
+"Cursors. Grant it only if you trust Cursors and the command you configure."
+msgstr ""
+"Aplicar um tema executa um comando no host para Automático, Comando "
+"personalizado e Script personalizado. Copie o comando, execute no terminal e "
+"reinicie o Cursors. Conceda apenas se confiar no Cursors e no comando que "
+"configurar."
+
+#: src/preferences.py:127
+msgid "_Copy Permission Command"
+msgstr "_Copiar comando de permissão"
+
+#: src/preferences.py:137
 msgid "Themes in ~/.icons"
 msgstr "Temas em ~/.icons"
 
-#: src/preferences.py:116
+#: src/preferences.py:138
 msgid "Copy the command, run it in a terminal, then restart Cursors"
 msgstr "Copie o comando, execute no terminal e reinicie o Cursors"
 
-#: src/preferences.py:119
+#: src/preferences.py:141
 msgid "_Copy Command"
 msgstr "_Copiar comando"
 
-#: src/preferences.py:167
+#: src/preferences.py:189
 msgid "Could not save settings"
 msgstr "Não foi possível salvar as configurações"
 
-#: src/preferences.py:177
+#: src/preferences.py:199
 msgid "Select Script"
 msgstr "Selecionar script"
 
-#: src/preferences.py:202
+#: src/preferences.py:224 src/preferences.py:228
 msgid "Command copied"
 msgstr "Comando copiado"
 
-#: src/preferences.py:209
+#: src/preferences.py:235
 #, python-brace-format
 msgid "Enter a command. Example: {command}"
 msgstr "Digite um comando. Exemplo: {command}"
 
-#: src/preferences.py:216 src/preferences.py:222
+#: src/preferences.py:242 src/preferences.py:248
 msgid "Choose an existing script file"
 msgstr "Escolha um arquivo de script existente"
 
-#: src/preferences.py:224
+#: src/preferences.py:250
 msgid "Choose an executable script"
 msgstr "Escolha um script executável"
 
