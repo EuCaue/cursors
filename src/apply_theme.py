@@ -9,17 +9,7 @@ from dataclasses import dataclass
 from gettext import gettext as _
 from pathlib import Path
 
-MODES = (
-    "auto",
-    "gnome",
-    "cinnamon",
-    "mate",
-    "kde",
-    "xfce",
-    "hyprland",
-    "command",
-    "script",
-)
+MODES = ("auto", "command", "script")
 
 PRESET_COMMANDS = {
     "gnome": (
@@ -114,6 +104,21 @@ def auto_mode(desktop: str) -> str | None:
     if "hyprland" in value:
         return "hyprland"
     return None
+
+
+def command_preview(settings: ApplySettings, desktop: str = "") -> str:
+    mode = settings.mode if settings.mode in MODES else "auto"
+    if mode == "auto":
+        resolved = auto_mode(desktop)
+        if resolved is None:
+            return _("No automatic command for this desktop; choose a custom command.")
+        return PRESET_COMMANDS[resolved]
+    if mode == "command":
+        return settings.command.strip() or _("No command configured.")
+    raw = settings.script.strip()
+    if not raw:
+        return _("No script configured.")
+    return f"{raw} {{theme}} {{size}}"
 
 
 def expand_command(template: str, theme: str, size: int) -> str:

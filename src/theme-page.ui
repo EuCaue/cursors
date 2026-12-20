@@ -11,14 +11,6 @@
               <object class="AdwWindowTitle" id="page_title"/>
             </property>
             <child type="end">
-              <object class="GtkMenuButton">
-                <property name="primary">True</property>
-                <property name="icon-name">open-menu-symbolic</property>
-                <property name="tooltip-text" translatable="yes">Main Menu</property>
-                <property name="menu-model">primary_menu</property>
-              </object>
-            </child>
-            <child type="end">
               <object class="GtkButton" id="apply_button">
                 <property name="icon-name">object-select-symbolic</property>
                 <property name="tooltip-text" translatable="yes">Apply Cursor Theme</property>
@@ -101,21 +93,4 @@
       </object>
     </property>
   </template>
-  <menu id="primary_menu">
-    <section>
-      <item>
-        <attribute name="label" translatable="yes">_Themes in ~/.icons…</attribute>
-        <attribute name="action">app.home-icons</attribute>
-        <attribute name="hidden-when">action-disabled</attribute>
-      </item>
-      <item>
-        <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>
-        <attribute name="action">app.shortcuts</attribute>
-      </item>
-      <item>
-        <attribute name="label" translatable="yes">_About Cursors</attribute>
-        <attribute name="action">app.about</attribute>
-      </item>
-    </section>
-  </menu>
 </interface>

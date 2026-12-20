@@ -10,11 +10,9 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gio, Gtk
 
-from .themes import home_icons_hidden
 from .window import CursorsWindow
 
 APP_ID = "io.github.eucaue.cursors"
-OVERRIDE_COMMAND = f"flatpak override --user --filesystem=~/.icons:ro {APP_ID}"
 
 
 class CursorsApplication(Adw.Application):
@@ -27,14 +25,10 @@ class CursorsApplication(Adw.Application):
             ("shortcuts", self._on_shortcuts),
             ("about", self._on_about),
             ("preferences", self._on_preferences),
-            ("home-icons", self._on_home_icons),
         ):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", callback)
             self.add_action(action)
-        home_icons = self.lookup_action("home-icons")
-        assert isinstance(home_icons, Gio.SimpleAction)
-        home_icons.set_enabled(home_icons_hidden())
         self.set_accels_for_action("app.quit", ["<Ctrl>q"])
         self.set_accels_for_action("app.shortcuts", ["<Ctrl>question"])
         self.set_accels_for_action("app.preferences", ["<Ctrl>comma"])
@@ -74,27 +68,6 @@ class CursorsApplication(Adw.Application):
         dialog = ApplyPreferencesDialog()
         self._preferences_dialog = dialog
         dialog.present(self.props.active_window)
-
-    def _on_home_icons(self, *_args) -> None:
-        dialog = Adw.AlertDialog(
-            heading=_("Themes in ~/.icons"),
-            body=_(
-                "Cursors can't read this folder yet. Copy the command, run it in a "
-                "terminal, then restart Cursors."
-            ),
-            close_response="close",
-            default_response="copy",
-        )
-        dialog.add_response("close", _("_Close"))
-        dialog.add_response("copy", _("C_opy Command"))
-        dialog.set_response_appearance("copy", Adw.ResponseAppearance.SUGGESTED)
-        dialog.connect("response", self._on_home_icons_response)
-        dialog.present(self.props.active_window)
-
-    def _on_home_icons_response(self, _dialog, response: str) -> None:
-        window = self.props.active_window
-        if response == "copy" and window is not None:
-            window.get_clipboard().set(OVERRIDE_COMMAND)
 
     def do_activate(self):
         win = self.props.active_window or CursorsWindow(application=self)

@@ -98,3 +98,29 @@ def test_run_apply_flatpak_prefixes_flatpak_spawn(tmp_path):
     )
     assert result.returncode == 0
     assert result.stdout == "ok"
+
+
+def test_modes_are_simplified_to_auto_command_script():
+    from cursors.apply_theme import MODES
+
+    assert MODES == ("auto", "command", "script")
+
+
+def test_command_preview_shows_auto_desktop_and_custom_commands():
+    from cursors.apply_theme import command_preview
+
+    auto_gnome = command_preview(ApplySettings(mode="auto"), "GNOME")
+    assert "gsettings" in auto_gnome
+    assert "org.gnome.desktop.interface" in auto_gnome
+    assert "gsettings" in command_preview(ApplySettings(mode="auto"), "ubuntu:GNOME")
+    assert "desktop" in command_preview(ApplySettings(mode="auto"), "LXQt").lower()
+    custom = command_preview(ApplySettings(mode="command", command="echo {theme}"), "GNOME")
+    assert custom == "echo {theme}"
+    script = command_preview(ApplySettings(mode="script", script="/tmp/apply.sh"), "GNOME")
+    assert "/tmp/apply.sh" in script
+
+
+def test_legacy_preset_mode_loads_as_automatic(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text('{"mode": "gnome", "command": "", "script": ""}')
+    assert load_settings(path).mode == "auto"

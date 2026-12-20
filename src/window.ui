@@ -25,6 +25,9 @@
                       <object class="GtkToggleButton" id="search_button">
                         <property name="icon-name">system-search-symbolic</property>
                         <property name="tooltip-text" translatable="yes">Search</property>
+                        <accessibility>
+                          <property name="label" translatable="yes">Search</property>
+                        </accessibility>
                         <property name="active" bind-source="search_bar" bind-property="search-mode-enabled" bind-flags="bidirectional|sync-create"/>
                       </object>
                     </child>
@@ -63,6 +66,9 @@
                         <property name="primary">True</property>
                         <property name="icon-name">open-menu-symbolic</property>
                         <property name="tooltip-text" translatable="yes">Main Menu</property>
+                        <accessibility>
+                          <property name="label" translatable="yes">Main Menu</property>
+                        </accessibility>
                         <property name="menu-model">primary_menu</property>
                       </object>
                     </child>
@@ -79,7 +85,7 @@
                             <property name="spacing">6</property>
                             <child>
                               <object class="GtkSearchEntry" id="search_entry">
-                                <property name="placeholder-text" translatable="yes">Search themes</property>
+                                <property name="placeholder-text" translatable="yes">Search cursor themes…</property>
                                 <property name="hexpand">True</property>
                               </object>
                             </child>
@@ -112,7 +118,7 @@
                                         </child>
                                         <child>
                                           <object class="GtkLabel">
-                                            <property name="label" translatable="yes">Use -term or !term to exclude themes.</property>
+                                            <property name="label" translatable="yes">Use !term to exclude themes.</property>
                                             <property name="xalign">0</property>
                                             <property name="wrap">True</property>
                                             <property name="max-width-chars">42</property>
@@ -120,7 +126,7 @@
                                         </child>
                                         <child>
                                           <object class="GtkLabel">
-                                            <property name="label" translatable="yes">Use /regex/ or regex syntax such as ^win.* to match a pattern.</property>
+                                            <property name="label" translatable="yes">A leading - is part of the text, for example -White. Use /regex/ for a regular expression.</property>
                                             <property name="xalign">0</property>
                                             <property name="wrap">True</property>
                                             <property name="max-width-chars">42</property>
@@ -181,29 +187,46 @@
                       <object class="GtkStackPage">
                         <property name="name">grid</property>
                         <property name="child">
-                          <object class="GtkScrolledWindow">
-                            <property name="hscrollbar-policy">never</property>
-                            <property name="child">
-                              <object class="AdwClampScrollable">
-                                <property name="maximum-size">1200</property>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkLabel" id="count_label">
+                                <property name="halign">end</property>
+                                <property name="margin-top">8</property>
+                                <property name="margin-end">16</property>
+                                <style>
+                                  <class name="caption"/>
+                                  <class name="dim-label"/>
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkScrolledWindow">
+                                <property name="vexpand">True</property>
+                                <property name="hscrollbar-policy">never</property>
                                 <property name="child">
-                                  <object class="GtkGridView" id="grid">
-                                    <property name="max-columns">6</property>
-                                    <property name="single-click-activate">True</property>
-                                    <property name="margin-top">12</property>
-                                    <property name="margin-bottom">12</property>
-                                    <property name="margin-start">12</property>
-                                    <property name="margin-end">12</property>
-                                    <accessibility>
-                                      <property name="label" translatable="yes">Cursor themes</property>
-                                    </accessibility>
-                                    <style>
-                                      <class name="theme-grid"/>
-                                    </style>
+                                  <object class="AdwClampScrollable">
+                                    <property name="maximum-size">1200</property>
+                                    <property name="child">
+                                      <object class="GtkGridView" id="grid">
+                                        <property name="max-columns">6</property>
+                                        <property name="single-click-activate">True</property>
+                                        <property name="margin-top">12</property>
+                                        <property name="margin-bottom">12</property>
+                                        <property name="margin-start">12</property>
+                                        <property name="margin-end">12</property>
+                                        <accessibility>
+                                          <property name="label" translatable="yes">Cursor themes</property>
+                                        </accessibility>
+                                        <style>
+                                          <class name="theme-grid"/>
+                                        </style>
+                                      </object>
+                                    </property>
                                   </object>
                                 </property>
                               </object>
-                            </property>
+                            </child>
                           </object>
                         </property>
                       </object>
@@ -227,11 +250,6 @@
   </template>
   <menu id="primary_menu">
     <section>
-      <item>
-        <attribute name="label" translatable="yes">_Themes in ~/.icons…</attribute>
-        <attribute name="action">app.home-icons</attribute>
-        <attribute name="hidden-when">action-disabled</attribute>
-      </item>
       <item>
         <attribute name="label" translatable="yes">_Preferences</attribute>
         <attribute name="action">app.preferences</attribute>
