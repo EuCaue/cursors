@@ -26,6 +26,7 @@ class CursorsApplication(Adw.Application):
             ("quit", lambda *_: self.quit()),
             ("shortcuts", self._on_shortcuts),
             ("about", self._on_about),
+            ("preferences", self._on_preferences),
             ("home-icons", self._on_home_icons),
         ):
             action = Gio.SimpleAction.new(name, None)
@@ -36,6 +37,7 @@ class CursorsApplication(Adw.Application):
         home_icons.set_enabled(home_icons_hidden())
         self.set_accels_for_action("app.quit", ["<Ctrl>q"])
         self.set_accels_for_action("app.shortcuts", ["<Ctrl>question"])
+        self.set_accels_for_action("app.preferences", ["<Ctrl>comma"])
         self.set_accels_for_action("window.close", ["<Ctrl>w"])
         self.set_accels_for_action("win.search", ["<Ctrl>f"])
 
@@ -65,6 +67,13 @@ class CursorsApplication(Adw.Application):
         about.add_link(_("Flexa"), "https://github.com/eucaue/flexa")
         about.add_link(_("Quick Lofi"), "https://github.com/eucaue/quick-lofi")
         about.present(self.props.active_window)
+
+    def _on_preferences(self, *_args) -> None:
+        from .preferences import ApplyPreferencesDialog
+
+        dialog = ApplyPreferencesDialog()
+        self._preferences_dialog = dialog
+        dialog.present(self.props.active_window)
 
     def _on_home_icons(self, *_args) -> None:
         dialog = Adw.AlertDialog(
