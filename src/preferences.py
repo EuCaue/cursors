@@ -51,22 +51,13 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._mode_group.add(self._mode_row)
         page.add(self._mode_group)
 
-        self._command_example = (
-            'zsh -ic \'set-cursor-theme "$CURSORS_THEME"; set-cursor-size "$CURSORS_SIZE"\''
-        )
+        self._command_example = "apply-cursor {theme} {size}"
         self._command_description = (
-            _(
-                "Use {theme} and {size} placeholders, or CURSORS_THEME and "
-                "CURSORS_SIZE variables. Example: "
-            )
-            + self._command_example
+            _("Uses {theme} and {size} placeholders. Example: ") + self._command_example
         )
         self._preview_group = Adw.PreferencesGroup(
             title=_("Current Command"),
-            description=_(
-                "Raw command templates shown; {theme} and {size} placeholders are "
-                "filled when applied."
-            ),
+            description=_("Placeholders are filled when applied"),
         )
         self._preview_row = Adw.ActionRow(
             title=_("_Command"),
@@ -95,13 +86,13 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._command_group.add(self._command_row)
         page.add(self._command_group)
 
-        self._script_description = _("The script receives the theme name and size as arguments.")
+        self._script_description = _("Theme name and size are passed as arguments")
         self._script_group = Adw.PreferencesGroup(
             title=_("Custom Script"),
             description=self._script_description,
         )
         self._script_row = Adw.EntryRow(
-            title=_("_Script Path"),
+            title=_("_Script path"),
             use_underline=True,
             show_apply_button=True,
         )
@@ -122,10 +113,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         if home_icons_hidden():
             home_icons_group = Adw.PreferencesGroup(
                 title=_("Themes in ~/.icons"),
-                description=_(
-                    "Cursors can't read this folder yet. Copy the command, run it in a "
-                    "terminal, then restart Cursors."
-                ),
+                description=_("Copy the command, run it in a terminal, then restart Cursors"),
             )
             copy_row = Adw.ButtonRow(
                 title=_("_Copy Command"),
@@ -176,7 +164,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         try:
             save_settings(self._settings, self._settings_path)
         except OSError:
-            self.add_toast(Adw.Toast.new(_("Could not save preferences")))
+            self.add_toast(Adw.Toast.new(_("Could not save settings")))
 
     def _save_fields(self, *_args) -> None:
         self._save(self._selected_mode())
@@ -225,15 +213,15 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         if mode == "script":
             raw = self._script_row.get_text().strip()
             if not raw:
-                message = _("Choose an existing script file.")
+                message = _("Choose an existing script file")
             elif Path("/.flatpak-info").exists():
                 message = self._script_description
             else:
                 path = Path(raw).expanduser()
                 if not path.is_file():
-                    message = _("Choose an existing script file.")
+                    message = _("Choose an existing script file")
                 elif not os.access(path, os.X_OK):
-                    message = _("Choose an executable script.")
+                    message = _("Choose an executable script")
                 else:
                     message = self._script_description
             self._script_group.set_description(message)

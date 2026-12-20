@@ -48,7 +48,7 @@ class CursorsApplication(Adw.Application):
             application_icon=APP_ID,
             developer_name="EuCaue",
             version=self.version,
-            comments=_("A GNOME app to view every cursor of your installed cursor themes."),
+            comments=_("View every cursor in installed cursor themes"),
             website="https://github.com/eucaue/cursors",
             issue_url="https://github.com/eucaue/cursors/issues",
             license_type=Gtk.License.GPL_3_0,

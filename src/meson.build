@@ -32,6 +32,7 @@ install_data(
         'apply_theme.py',
         'current_theme.py',
         'cursor_cell.py',
+        'favorites.py',
         'main.py',
         'names.py',
         'preferences.py',
