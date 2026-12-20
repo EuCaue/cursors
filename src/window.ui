@@ -10,7 +10,9 @@
     <property name="width-request">360</property>
     <property name="height-request">480</property>
     <property name="content">
-      <object class="AdwNavigationView" id="nav_view">
+      <object class="AdwToastOverlay" id="toast_overlay">
+        <property name="child">
+          <object class="AdwNavigationView" id="nav_view">
         <child>
           <object class="AdwNavigationPage" id="themes_page">
             <property name="title" translatable="yes">Cursors</property>
@@ -24,6 +26,20 @@
                         <property name="icon-name">system-search-symbolic</property>
                         <property name="tooltip-text" translatable="yes">Search</property>
                         <property name="active" bind-source="search_bar" bind-property="search-mode-enabled" bind-flags="bidirectional|sync-create"/>
+                      </object>
+                    </child>
+                    <child type="start">
+                      <object class="GtkButton" id="current_button">
+                        <property name="tooltip-text" translatable="yes">Current Cursor Theme</property>
+                        <accessibility>
+                          <property name="label" translatable="yes">Current Cursor Theme</property>
+                        </accessibility>
+                        <property name="child">
+                          <object class="AdwButtonContent" id="current_content">
+                            <property name="icon-name">input-mouse-symbolic</property>
+                            <property name="label" translatable="yes">Current Theme</property>
+                          </object>
+                        </property>
                       </object>
                     </child>
                     <child type="end">
@@ -42,9 +58,61 @@
                       <object class="AdwClamp">
                         <property name="maximum-size">400</property>
                         <property name="child">
-                          <object class="GtkSearchEntry" id="search_entry">
-                            <property name="placeholder-text" translatable="yes">Search themes</property>
-                            <property name="hexpand">True</property>
+                          <object class="GtkBox">
+                            <property name="orientation">horizontal</property>
+                            <property name="spacing">6</property>
+                            <child>
+                              <object class="GtkSearchEntry" id="search_entry">
+                                <property name="placeholder-text" translatable="yes">Search themes</property>
+                                <property name="hexpand">True</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkMenuButton" id="search_help_button">
+                                <property name="icon-name">help-about-symbolic</property>
+                                <property name="tooltip-text" translatable="yes">Search Syntax</property>
+                                <property name="valign">center</property>
+                                <property name="popover">
+                                  <object class="GtkPopover">
+                                    <property name="child">
+                                      <object class="GtkBox">
+                                        <property name="orientation">vertical</property>
+                                        <property name="spacing">6</property>
+                                        <property name="margin-top">12</property>
+                                        <property name="margin-bottom">12</property>
+                                        <property name="margin-start">12</property>
+                                        <property name="margin-end">12</property>
+                                        <child>
+                                          <object class="GtkLabel">
+                                            <property name="label" translatable="yes">Search Syntax</property>
+                                            <property name="xalign">0</property>
+                                            <style>
+                                              <class name="heading"/>
+                                            </style>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkLabel">
+                                            <property name="label" translatable="yes">Use -term or !term to exclude themes.</property>
+                                            <property name="xalign">0</property>
+                                            <property name="wrap">True</property>
+                                            <property name="max-width-chars">42</property>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkLabel">
+                                            <property name="label" translatable="yes">Use /regex/ or regex syntax such as ^win.* to match a pattern.</property>
+                                            <property name="xalign">0</property>
+                                            <property name="wrap">True</property>
+                                            <property name="max-width-chars">42</property>
+                                          </object>
+                                        </child>
+                                      </object>
+                                    </property>
+                                  </object>
+                                </property>
+                              </object>
+                            </child>
                           </object>
                         </property>
                       </object>
@@ -127,6 +195,8 @@
             </property>
           </object>
         </child>
+          </object>
+        </property>
       </object>
     </property>
   </template>
@@ -136,6 +206,10 @@
         <attribute name="label" translatable="yes">_Themes in ~/.icons…</attribute>
         <attribute name="action">app.home-icons</attribute>
         <attribute name="hidden-when">action-disabled</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_Preferences</attribute>
+        <attribute name="action">app.preferences</attribute>
       </item>
       <item>
         <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>
