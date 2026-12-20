@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 04:16-0300\n"
+"POT-Creation-Date: 2026-12-20 04:26-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -166,7 +166,7 @@ msgstr ""
 msgid "Choose a script"
 msgstr ""
 
-#: src/apply_theme.py:192 src/preferences.py:289
+#: src/apply_theme.py:192 src/preferences.py:296
 #, python-brace-format
 msgid "Script not found: {path}"
 msgstr ""
@@ -234,7 +234,7 @@ msgstr ""
 msgid "Quick Lofi"
 msgstr ""
 
-#: src/names.py:10 src/shortcuts-dialog.ui:7
+#: src/names.py:10 src/preferences.py:41 src/shortcuts-dialog.ui:7
 msgid "General"
 msgstr ""
 
@@ -456,93 +456,97 @@ msgstr ""
 msgid "Filled in when you apply a theme"
 msgstr ""
 
-#: src/preferences.py:127
-msgid "Flatpak Permission"
+#: src/preferences.py:129
+msgid "Flatpak"
 msgstr ""
 
-#: src/preferences.py:129
+#: src/preferences.py:133
+msgid "Host Commands"
+msgstr ""
+
+#: src/preferences.py:135
 msgid ""
 "Applying a theme runs a command on the host for Automatic, Custom command "
 "and Custom script. Copy the command, run it in a terminal, then restart "
 "Cursors. Grant it only if you trust Cursors and the command you configure."
 msgstr ""
 
-#: src/preferences.py:135
+#: src/preferences.py:142
 msgid "_Copy Permission Command"
 msgstr ""
 
-#: src/preferences.py:145
+#: src/preferences.py:152
 msgid "Themes in ~/.icons"
 msgstr ""
 
-#: src/preferences.py:146
+#: src/preferences.py:153
 msgid "Copy the command, run it in a terminal, then restart Cursors"
 msgstr ""
 
-#: src/preferences.py:149
+#: src/preferences.py:156
 msgid "_Copy Command"
 msgstr ""
 
-#: src/preferences.py:163
+#: src/preferences.py:170
 msgid "Script Guide"
 msgstr ""
 
-#: src/preferences.py:164
+#: src/preferences.py:171
 msgid "Arguments, environment and examples"
 msgstr ""
 
-#: src/preferences.py:167
+#: src/preferences.py:174
 msgid "Arguments"
 msgstr ""
 
-#: src/preferences.py:168
+#: src/preferences.py:175
 msgid "Theme ID ($1) and cursor size ($2)"
 msgstr ""
 
-#: src/preferences.py:171
+#: src/preferences.py:178
 msgid "Environment"
 msgstr ""
 
-#: src/preferences.py:176
+#: src/preferences.py:183
 msgid "Example"
 msgstr ""
 
-#: src/preferences.py:185
+#: src/preferences.py:192
 msgid "Flatpak Path"
 msgstr ""
 
-#: src/preferences.py:186
+#: src/preferences.py:193
 msgid "Use a path on the host"
 msgstr ""
 
-#: src/preferences.py:227
+#: src/preferences.py:234
 msgid "Could not save settings"
 msgstr ""
 
-#: src/preferences.py:237
+#: src/preferences.py:244
 msgid "Select Script"
 msgstr ""
 
-#: src/preferences.py:262 src/preferences.py:266
+#: src/preferences.py:269 src/preferences.py:273
 msgid "Command copied"
 msgstr ""
 
-#: src/preferences.py:273
+#: src/preferences.py:280
 #, python-brace-format
 msgid "Enter a command. Example: {command}"
 msgstr ""
 
-#: src/preferences.py:281
+#: src/preferences.py:288
 msgid ""
 "Choose an executable script. It receives the theme ID and cursor size as "
 "arguments"
 msgstr ""
 
-#: src/preferences.py:285
+#: src/preferences.py:292
 msgid "Runs the host script with the theme ID and cursor size as arguments"
 msgstr ""
 
-#: src/preferences.py:291
+#: src/preferences.py:298
 msgid "Script is not executable. Make it executable with chmod +x"
 msgstr ""
 
@@ -596,7 +600,7 @@ msgid "Cursor Size"
 msgstr ""
 
 #: src/theme-page.ui:45 src/theme-page.ui:47 src/theme_page.py:170
-#: src/window.py:684 src/window.py:689 src/window.py:731
+#: src/window.py:695 src/window.py:700 src/window.py:742
 msgid "Add to Favorites"
 msgstr ""
 
@@ -635,7 +639,7 @@ msgstr ""
 msgid "Could not apply theme: {error}"
 msgstr ""
 
-#: src/theme_page.py:170 src/window.py:731
+#: src/theme_page.py:170 src/window.py:742
 msgid "Remove from Favorites"
 msgstr ""
 
@@ -677,130 +681,130 @@ msgstr ""
 msgid "Themes in ~/.icons need permission. See Preferences"
 msgstr ""
 
-#: src/window.py:204
+#: src/window.py:207
 msgid "Find a Cursor Theme"
 msgstr ""
 
-#: src/window.py:205
+#: src/window.py:208
 msgid ""
 "Search by name or ID. Use !term to exclude themes and /pattern/ for regex."
 msgstr ""
 
-#: src/window.py:209
+#: src/window.py:212
 msgid "Keep Favorites"
 msgstr ""
 
-#: src/window.py:210
+#: src/window.py:213
 msgid "Star themes and use Favorites to show only the ones you marked."
 msgstr ""
 
-#: src/window.py:214
+#: src/window.py:217
 msgid "Jump to the Current Theme"
 msgstr ""
 
-#: src/window.py:215
+#: src/window.py:218
 msgid "Click the current theme indicator to select it in the gallery."
 msgstr ""
 
-#: src/window.py:224
+#: src/window.py:227
 msgid "Preview and Apply"
 msgstr ""
 
-#: src/window.py:225
+#: src/window.py:228
 msgid "Open a theme to see every cursor, copy its name, or apply it."
 msgstr ""
 
-#: src/window.py:268
+#: src/window.py:267
 msgid "_Skip"
 msgstr ""
 
-#: src/window.py:271
+#: src/window.py:270
 msgid "_Back"
 msgstr ""
 
-#: src/window.py:276
+#: src/window.py:275
 msgid "_Done"
 msgstr ""
 
-#: src/window.py:276
+#: src/window.py:275
 msgid "_Next"
 msgstr ""
 
-#: src/window.py:363
+#: src/window.py:367
 #, python-brace-format
 msgid "{count} cursor theme"
 msgid_plural "{count} cursor themes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/window.py:368
+#: src/window.py:372
 #, python-brace-format
 msgid "{shown} of {total} cursor theme"
 msgid_plural "{shown} of {total} cursor themes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/window.py:376
+#: src/window.py:380
 msgid "No Favorites"
 msgstr ""
 
-#: src/window.py:377
+#: src/window.py:381
 msgid "Turn off Favorites to add themes"
 msgstr ""
 
-#: src/window.py:380 src/window.py:384 src/window.ui:197
+#: src/window.py:384 src/window.py:388 src/window.ui:197
 msgid "No Results"
 msgstr ""
 
-#: src/window.py:381
+#: src/window.py:385
 msgid "Try a different search or turn off Favorites"
 msgstr ""
 
-#: src/window.py:385 src/window.ui:198
+#: src/window.py:389 src/window.ui:198
 msgid "Try a different search"
 msgstr ""
 
-#: src/window.py:421
+#: src/window.py:425
 msgid "Could not save favorites"
 msgstr ""
 
-#: src/window.py:437
+#: src/window.py:441
 #, python-brace-format
 msgid "{theme} · {size} px"
 msgstr ""
 
-#: src/window.py:438
+#: src/window.py:442
 #, python-brace-format
 msgid "Current Cursor Theme: {theme}, {size} px"
 msgstr ""
 
-#: src/window.py:443
+#: src/window.py:447
 #, python-brace-format
 msgid "Current Cursor Theme: {theme}"
 msgstr ""
 
-#: src/window.py:445
+#: src/window.py:449
 msgid "Unknown"
 msgstr ""
 
-#: src/window.py:446 src/window.py:462
+#: src/window.py:450 src/window.py:466
 msgid "Current cursor theme not detected"
 msgstr ""
 
-#: src/window.py:466
+#: src/window.py:470
 #, python-brace-format
 msgid "Current theme \"{theme}\" is not installed"
 msgstr ""
 
-#: src/window.py:479
+#: src/window.py:483
 msgid "Current theme not found in the gallery"
 msgstr ""
 
-#: src/window.py:703 src/window.py:704 src/window.ui:63
+#: src/window.py:714 src/window.py:715 src/window.ui:63
 msgid "Current Theme"
 msgstr ""
 
-#: src/window.py:711
+#: src/window.py:722
 #, python-brace-format
 msgid "{name}, current theme"
 msgstr ""

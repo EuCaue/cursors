@@ -38,7 +38,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._settings = load_settings(self._settings_path)
         self._is_flatpak = Path("/.flatpak-info").exists()
 
-        page = Adw.PreferencesPage()
+        page = Adw.PreferencesPage(title=_("General"), icon_name="preferences-system-symbolic")
 
         self._mode_group = Adw.PreferencesGroup(
             title=_("Applying Cursor Themes"),
@@ -122,39 +122,46 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._preview_group.add(self._preview_row)
         page.add(self._preview_group)
 
-        if flatpak_host_permission_missing():
-            host_permission_group = Adw.PreferencesGroup(
-                title=_("Flatpak Permission"),
-                description=_(
-                    "Applying a theme runs a command on the host for Automatic, Custom command "
-                    "and Custom script. Copy the command, run it in a terminal, then restart "
-                    "Cursors. Grant it only if you trust Cursors and the command you configure."
-                ),
-            )
-            copy_permission_row = Adw.ButtonRow(
-                title=_("_Copy Permission Command"),
-                use_underline=True,
-                start_icon_name="edit-copy-symbolic",
-            )
-            copy_permission_row.connect("activated", self._on_copy_host_permission)
-            host_permission_group.add(copy_permission_row)
-            page.add(host_permission_group)
-
-        if home_icons_hidden():
-            home_icons_group = Adw.PreferencesGroup(
-                title=_("Themes in ~/.icons"),
-                description=_("Copy the command, run it in a terminal, then restart Cursors"),
-            )
-            copy_row = Adw.ButtonRow(
-                title=_("_Copy Command"),
-                use_underline=True,
-                start_icon_name="edit-copy-symbolic",
-            )
-            copy_row.connect("activated", self._on_copy_command)
-            home_icons_group.add(copy_row)
-            page.add(home_icons_group)
-
         self.add(page)
+
+        if flatpak_host_permission_missing() or home_icons_hidden():
+            flatpak_page = Adw.PreferencesPage(
+                title=_("Flatpak"), icon_name="application-x-executable-symbolic"
+            )
+            if flatpak_host_permission_missing():
+                host_permission_group = Adw.PreferencesGroup(
+                    title=_("Host Commands"),
+                    description=_(
+                        "Applying a theme runs a command on the host for Automatic, Custom "
+                        "command and Custom script. Copy the command, run it in a terminal, "
+                        "then restart Cursors. Grant it only if you trust Cursors and the "
+                        "command you configure."
+                    ),
+                )
+                copy_permission_row = Adw.ButtonRow(
+                    title=_("_Copy Permission Command"),
+                    use_underline=True,
+                    start_icon_name="edit-copy-symbolic",
+                )
+                copy_permission_row.connect("activated", self._on_copy_host_permission)
+                host_permission_group.add(copy_permission_row)
+                flatpak_page.add(host_permission_group)
+
+            if home_icons_hidden():
+                home_icons_group = Adw.PreferencesGroup(
+                    title=_("Themes in ~/.icons"),
+                    description=_("Copy the command, run it in a terminal, then restart Cursors"),
+                )
+                copy_row = Adw.ButtonRow(
+                    title=_("_Copy Command"),
+                    use_underline=True,
+                    start_icon_name="edit-copy-symbolic",
+                )
+                copy_row.connect("activated", self._on_copy_command)
+                home_icons_group.add(copy_row)
+                flatpak_page.add(home_icons_group)
+
+            self.add(flatpak_page)
         self._update_visibility()
         self._validate()
 
