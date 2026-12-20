@@ -51,9 +51,9 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._mode_group.add(self._mode_row)
         page.add(self._mode_group)
 
-        self._command_example = "apply-cursor {theme} {size}"
-        self._command_description = (
-            _("Uses {theme} and {size} placeholders. Example: ") + self._command_example
+        self._command_example = "my-cursor-theme {theme} {size}"
+        self._command_description = _("Use {{theme}} and {{size}}. Example: {command}").format(
+            command=self._command_example
         )
         self._preview_group = Adw.PreferencesGroup(
             title=_("Current Command"),
@@ -206,7 +206,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         mode = self._selected_mode()
         if mode == "command" and not self._command_row.get_text().strip():
             self._command_group.set_description(
-                _("Enter a command. Example: ") + self._command_example
+                _("Enter a command. Example: {command}").format(command=self._command_example)
             )
         else:
             self._command_group.set_description(self._command_description)

@@ -111,7 +111,9 @@ def command_preview(settings: ApplySettings, desktop: str = "") -> str:
     if mode == "auto":
         resolved = auto_mode(desktop)
         if resolved is None:
-            return _("No automatic command for this desktop")
+            return _(
+                "No automatic command for this desktop; choose Custom command or Custom script"
+            )
         return PRESET_COMMANDS[resolved]
     if mode == "command":
         return settings.command.strip() or _("No command configured")
@@ -137,7 +139,9 @@ def build_argv(
     if mode == "auto":
         resolved = auto_mode(desktop)
         if resolved is None:
-            raise ValueError(_("No desktop detected"))
+            raise ValueError(
+                _("No automatic command for this desktop; choose Custom command or Custom script")
+            )
         mode = resolved
     if mode == "command":
         template = settings.command.strip()

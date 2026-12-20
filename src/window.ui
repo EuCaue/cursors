@@ -196,6 +196,16 @@
                             <property name="icon-name">edit-find-symbolic</property>
                             <property name="title" translatable="yes">No Results</property>
                             <property name="description" translatable="yes">Try a different search</property>
+                            <property name="child">
+                              <object class="GtkButton" id="disable_favorites_button">
+                                <property name="label" translatable="yes">Turn Off Favorites</property>
+                                <property name="halign">center</property>
+                                <property name="visible">False</property>
+                                <style>
+                                  <class name="suggested-action"/>
+                                </style>
+                              </object>
+                            </property>
                           </object>
                         </property>
                       </object>

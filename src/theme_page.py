@@ -26,7 +26,6 @@ class ThemePage(Adw.NavigationPage):
 
     view_stack: Adw.ViewStack = Gtk.Template.Child()
     favorite_button: Gtk.ToggleButton = Gtk.Template.Child()
-    apply_button: Gtk.Button = Gtk.Template.Child()
     size_button: Gtk.MenuButton = Gtk.Template.Child()
     theme_menu_button: Gtk.MenuButton = Gtk.Template.Child()
     size_box: Gtk.Box = Gtk.Template.Child()
@@ -47,6 +46,7 @@ class ThemePage(Adw.NavigationPage):
         self.by_id = by_id
         self._on_favorite_changed = on_favorite_changed
         self._updating_favorite = False
+        self._applying = False
         self.page_title.set_title(theme.name)
         # Frames of one nominal size per file; other sizes are dropped when the size changes.
         self._frames: dict[tuple[Path, int], list[Frame] | Exception] = {}
@@ -56,7 +56,8 @@ class ThemePage(Adw.NavigationPage):
 
         self._sizes = [s for s in theme_sizes(theme, by_id) if s >= MIN_SIZE]
         self._build_size_picker()
-        self.apply_button.connect("clicked", self._on_apply_clicked)
+        self._apply_action = Gio.SimpleAction.new("apply", None)
+        self._apply_action.connect("activate", self._on_apply_clicked)
         self.favorite_button.set_active(is_favorite)
         self.favorite_button.connect("toggled", self._on_favorite_toggled)
         self._update_favorite_button()
@@ -65,10 +66,12 @@ class ThemePage(Adw.NavigationPage):
         copy_id = Gio.SimpleAction.new("copy-id", None)
         copy_id.connect("activate", lambda *_args: self._copy_id())
         actions = Gio.SimpleActionGroup()
+        actions.add_action(self._apply_action)
         actions.add_action(copy_name)
         actions.add_action(copy_id)
         self.insert_action_group("theme", actions)
         menu = Gio.Menu()
+        menu.append(_("Apply Cursor Theme"), "theme.apply")
         menu.append(_("Copy Theme Name"), "theme.copy-name")
         menu.append(_("Copy Theme ID"), "theme.copy-id")
         self.theme_menu_button.set_menu_model(menu)
@@ -98,9 +101,11 @@ class ThemePage(Adw.NavigationPage):
         self.test_bin.set_child(scene)
 
     def _on_apply_clicked(self, *_args) -> None:
-        if not self.apply_button.get_sensitive():
+        if self._applying:
             return
-        self.apply_button.set_sensitive(False)
+        self._applying = True
+        if self._apply_action is not None:
+            self._apply_action.set_enabled(False)
         settings = load_settings()
         theme_id = self.theme.id
         size = self.size
@@ -130,9 +135,11 @@ class ThemePage(Adw.NavigationPage):
         GLib.idle_add(self._apply_finished, ok, message)
 
     def _apply_finished(self, ok: bool, message: str) -> bool:
+        self._applying = False
+        if self._apply_action is not None:
+            self._apply_action.set_enabled(True)
         root = self.get_root()
         if root is not None:
-            self.apply_button.set_sensitive(True)
             if ok:
                 self._show_toast(_("Theme applied"))
             else:

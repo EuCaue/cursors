@@ -14,7 +14,7 @@ def accessible_label(label: str, frame: Frame | None, animated: bool, size: int 
     if frame is None:
         return _("{name}, missing").format(name=label)
     width, height, _x, _y = scaled(frame, size or frame.size)
-    text = f"{label}, {width}×{height}"
+    text = _("{label}, {width}×{height}").format(label=label, width=width, height=height)
     return _("{text}, animated").format(text=text) if animated else text
 
 
@@ -115,7 +115,10 @@ class CursorCell(Gtk.Box):
         print(f"cursors: {self._tooltip}: {error}", file=sys.stderr)
         note = _("Unreadable")
         self._clear(note)
-        self.update_property([Gtk.AccessibleProperty.LABEL], [f"{self._label}, {note}"])
+        self.update_property(
+            [Gtk.AccessibleProperty.LABEL],
+            [_("{label}, {note}").format(label=self._label, note=note)],
+        )
 
     def _clear(self, note: str) -> None:
         self._stop()
