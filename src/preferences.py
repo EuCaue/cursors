@@ -24,6 +24,8 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
     def __init__(self, settings_path: Path | None = None):
         super().__init__()
         self.set_title(_("Preferences"))
+        self.set_content_width(620)
+        self.set_content_height(480)
         self._settings_path = settings_path or default_settings_path()
         self._settings = load_settings(self._settings_path)
 

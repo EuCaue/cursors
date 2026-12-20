@@ -34,10 +34,26 @@
                         <accessibility>
                           <property name="label" translatable="yes">Current Cursor Theme</property>
                         </accessibility>
+                        <style>
+                          <class name="flat"/>
+                        </style>
                         <property name="child">
-                          <object class="AdwButtonContent" id="current_content">
-                            <property name="icon-name">input-mouse-symbolic</property>
-                            <property name="label" translatable="yes">Current Theme</property>
+                          <object class="GtkBox">
+                            <property name="orientation">horizontal</property>
+                            <property name="spacing">6</property>
+                            <child>
+                              <object class="GtkImage" id="current_icon">
+                                <property name="icon-name">input-mouse-symbolic</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="current_label">
+                                <property name="label" translatable="yes">Current Theme</property>
+                                <property name="ellipsize">end</property>
+                                <property name="max-width-chars">26</property>
+                                <property name="xalign">0</property>
+                              </object>
+                            </child>
                           </object>
                         </property>
                       </object>
@@ -202,6 +218,12 @@
         </property>
       </object>
     </property>
+    <child>
+      <object class="AdwBreakpoint">
+        <condition>max-width: 600sp</condition>
+        <setter object="current_label" property="visible">False</setter>
+      </object>
+    </child>
   </template>
   <menu id="primary_menu">
     <section>

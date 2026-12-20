@@ -112,9 +112,13 @@ def scaled(frame: Frame, size: int) -> tuple[int, int, int, int]:
     """Width, height and hotspot of `frame` drawn at nominal `size`."""
     if frame.size <= 0:
         raise ValueError("cursor image has no nominal size")
-    if size == frame.size:
+    base = frame.size
+    max_dim = max(frame.width, frame.height)
+    if max_dim >= base * 2:
+        base = max_dim
+    if size == base:
         return frame.width, frame.height, frame.xhot, frame.yhot
-    factor = size / frame.size
+    factor = size / base
     width = max(1, round(frame.width * factor))
     height = max(1, round(frame.height * factor))
     return (
@@ -136,9 +140,11 @@ def to_texture(frame: Frame, size: int | None = None):
         GLib.Bytes.new(frame.pixels),
         frame.width * 4,
     )
-    if size is None or size == frame.size:
+    if size is None:
         return texture
     width, height, _x, _y = scaled(frame, size)
+    if width == frame.width and height == frame.height:
+        return texture
     downloader = Gdk.TextureDownloader.new(texture)
     downloader.set_format(Gdk.MemoryFormat.R8G8B8A8_PREMULTIPLIED)
     data, stride = downloader.download_bytes()
