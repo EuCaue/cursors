@@ -22,7 +22,9 @@
               <object class="GtkButton" id="apply_button">
                 <property name="icon-name">object-select-symbolic</property>
                 <property name="tooltip-text" translatable="yes">Apply Cursor Theme</property>
-                <property name="accessible-label" translatable="yes">Apply Cursor Theme</property>
+                <accessibility>
+                  <property name="label" translatable="yes">Apply Cursor Theme</property>
+                </accessibility>
               </object>
             </child>
             <child type="end">
