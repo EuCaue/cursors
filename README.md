@@ -3,7 +3,7 @@
 <h1>Cursors</h1>
 <img src="https://img.shields.io/badge/Flathub-coming%20soon-yellow" alt="Flathub" />
 <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License" />
-<img src="https://img.shields.io/badge/GTK-4.10+-blue" alt="GTK" />
+<img src="https://img.shields.io/badge/GTK-4.12+-blue" alt="GTK" />
 <img src="https://img.shields.io/badge/LibAdwaita-1.8+-blue" alt="LibAdwaita" />
 <img src="https://img.shields.io/badge/python-3.11+-blue" alt="Python" />
 <br><br>
@@ -17,10 +17,28 @@
 ## What you get
 
 - Every installed cursor theme in one gallery, with search. Thousands of themes load in a moment.
+- A current theme indicator in the gallery shows the configured cursor theme and size. Click it to jump to and highlight that theme.
+- Search matches fuzzily. Use `-term` or `!term` to exclude themes, and `/regex/` or regex syntax such as `^win.*` to match a pattern.
+- Apply a cursor theme from its page with a configurable method: Automatic, GNOME, Cinnamon, MATE, KDE Plasma, Xfce, Hyprland, Custom command or Custom script. Commands support `{theme}` and `{size}` placeholders; commands and scripts also receive `CURSORS_THEME` and `CURSORS_SIZE` environment variables.
+- Sway and desktops without a built-in method need a custom command. The cursor role currently under the pointer cannot be detected on Wayland, so the indicator shows only the configured theme and size.
 - Every cursor of a theme, grouped by use, with its animation and a dot on the exact click point.
 - Any size from 8 to 256 px. Sizes the theme does not include are scaled, so you can see how it holds up.
 - A test area that turns your real pointer into the theme's cursors: links, text, disabled buttons, resize edges and more.
 - No need to apply a theme to try it.
+
+## Applying a cursor theme
+
+Open **Preferences** (`Ctrl+,`) to choose the apply method, then apply a theme from its page.
+
+When Cursors runs as a Flatpak, applying a theme executes a command on the host and needs explicit permission:
+
+```sh
+flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cursors
+```
+
+Without this permission, viewing and searching themes still work, and applying reports an error.
+
+The Flathub submission uses the release-generated manifest from `just flathub-manifest <tag>`, which replaces the dev manifest's `type: dir` source with a git source. It does not use the dev manifest directly.
 
 ## Screenshots
 
@@ -127,7 +145,7 @@ flatpak run io.github.eucaue.cursors
 
 ### Natively
 
-Requirements: GTK 4.10+, LibAdwaita 1.8+, PyGObject and Python 3.11+.
+Requirements: GTK 4.12+, LibAdwaita 1.8+, PyGObject and Python 3.11+.
 
 ```sh
 # Fedora
