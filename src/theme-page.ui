@@ -19,6 +19,13 @@
               </object>
             </child>
             <child type="end">
+              <object class="GtkButton" id="apply_button">
+                <property name="icon-name">object-select-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Apply Cursor Theme</property>
+                <property name="accessible-label" translatable="yes">Apply Cursor Theme</property>
+              </object>
+            </child>
+            <child type="end">
               <object class="GtkMenuButton" id="size_button">
                 <property name="always-show-arrow">True</property>
                 <property name="tooltip-text" translatable="yes">Cursor Size</property>

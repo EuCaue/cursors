@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import os
+import threading
 from gettext import gettext as _
 from pathlib import Path
 
 from gi.repository import Adw, GLib, GObject, Gtk
 
+from .apply_theme import load_settings, run_apply
 from .cursor_cell import CursorCell
 from .names import LABELS, OTHERS_TITLE, SECTIONS
 from .themes import Theme, default_size, others, resolve, theme_sizes
@@ -21,6 +24,7 @@ class ThemePage(Adw.NavigationPage):
     size = GObject.Property(type=int, default=32)
 
     view_stack: Adw.ViewStack = Gtk.Template.Child()
+    apply_button: Gtk.Button = Gtk.Template.Child()
     size_button: Gtk.MenuButton = Gtk.Template.Child()
     size_box: Gtk.Box = Gtk.Template.Child()
     sections_box: Gtk.Box = Gtk.Template.Child()
@@ -40,6 +44,7 @@ class ThemePage(Adw.NavigationPage):
 
         self._sizes = theme_sizes(theme, by_id)
         self._build_size_picker()
+        self.apply_button.connect("clicked", self._on_apply_clicked)
 
         for title, names in SECTIONS:
             box = self._add_section(_(title))
@@ -64,6 +69,46 @@ class ThemePage(Adw.NavigationPage):
         scene = TestScene(theme, by_id, self._read)
         self.bind_property("size", scene, "size", GObject.BindingFlags.SYNC_CREATE)
         self.test_bin.set_child(scene)
+
+    def _on_apply_clicked(self, *_args) -> None:
+        if not self.apply_button.get_sensitive():
+            return
+        self.apply_button.set_sensitive(False)
+        settings = load_settings()
+        threading.Thread(target=self._apply_worker, args=(settings,), daemon=True).start()
+
+    def _apply_worker(self, settings) -> None:
+        try:
+            result = run_apply(
+                settings,
+                self.theme.id,
+                self.size,
+                desktop=os.environ.get("XDG_CURRENT_DESKTOP", ""),
+            )
+        except Exception as e:
+            GLib.idle_add(self._apply_finished, False, str(e))
+            return
+        ok = result.returncode == 0
+        message = ""
+        if not ok:
+            output = result.stderr or result.stdout or ""
+            message = next(
+                (line.strip() for line in output.splitlines() if line.strip()),
+                f"exit code {result.returncode}",
+            )
+        GLib.idle_add(self._apply_finished, ok, message)
+
+    def _apply_finished(self, ok: bool, message: str) -> bool:
+        if self.get_root() is not None:
+            self.apply_button.set_sensitive(True)
+            root = self.get_root()
+            show_toast = getattr(root, "show_toast", None)
+            if callable(show_toast):
+                if ok:
+                    show_toast(_("Cursor theme applied"))
+                else:
+                    show_toast(_("Could not apply cursor theme: {error}").format(error=message))
+        return GLib.SOURCE_REMOVE
 
     def set_size(self, size: int) -> None:
         self._adjustment.set_value(size)
