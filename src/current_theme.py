@@ -213,8 +213,9 @@ def _unwrap_variant(value: object, depth: int = 5) -> object:
         except Exception:
             kind = ""
         try:
-            if kind == "v" and hasattr(value, "get_variant"):
-                return _unwrap_variant(value.get_variant(), depth - 1)
+            get_variant = getattr(value, "get_variant", None)
+            if kind == "v" and callable(get_variant):
+                return _unwrap_variant(get_variant(), depth - 1)
             unpack = getattr(value, "unpack", None)
             if callable(unpack):
                 return _unwrap_variant(unpack(), depth - 1)
