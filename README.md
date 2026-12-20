@@ -7,7 +7,7 @@
 <img src="https://img.shields.io/badge/LibAdwaita-1.8+-blue" alt="LibAdwaita" />
 <img src="https://img.shields.io/badge/python-3.11+-blue" alt="Python" />
 <br><br>
-<p>See every cursor of every theme you have installed.</p>
+<p>See every cursor of every installed theme.</p>
 </div>
 
 <div align="center">
@@ -16,27 +16,25 @@
 
 ## What you get
 
-- Every installed cursor theme in one gallery, with search. Thousands of themes load in a moment. The gallery shows a count of visible themes that updates with the search.
-- A current theme indicator in the gallery shows the configured cursor theme and size. Click it to jump to and highlight that theme.
-- Search matches fuzzily. Use `!term` to exclude themes. A leading `-` is literal text, so `-White` finds names containing `-White`. Only explicit `/regex/` terms are regular expressions.
-- Apply a cursor theme from its page with a configurable method: Automatic, Custom command or Custom script. Automatic maps the detected desktop to gsettings (GNOME, Cinnamon, MATE), KDE Plasma, Xfce or Hyprland commands. Commands support `{theme}` and `{size}` placeholders; commands and scripts also receive `CURSORS_THEME` and `CURSORS_SIZE` environment variables. Custom scripts receive the theme name and size as arguments.
-- Sway and desktops without an automatic mapping need a custom command or script. The cursor role currently under the pointer cannot be detected on Wayland, so the indicator shows only the configured theme and size.
-- Every cursor of a theme, grouped by use, with its animation and a dot on the exact click point.
-- Any size from 8 to 256 px. Sizes the theme does not include are scaled, so you can see how it holds up.
+- Every installed cursor theme in one gallery, with search. The gallery shows the number of visible themes and updates it with the search.
+- A current theme indicator shows the configured cursor theme and size. Click it to jump to and highlight that theme.
+- Search matches fuzzily. Use `!term` to exclude themes. A leading `-` is literal text, so `-White` finds names containing `-White`. Only `/regex/` terms are regular expressions.
+- Mark themes as favorites with the star on theme cards and theme pages, then filter the gallery with **Favorites**. Favorites persist between runs.
+- Copy a theme's name or ID from its page menu.
+- Every cursor of a theme, grouped by use, with animation and a dot on the exact click point.
+- Any size from 8 to 256 px. Missing sizes are scaled, so you can see how the theme holds up.
 - A test area that turns your real pointer into the theme's cursors: links, text, disabled buttons, resize edges and more.
-- No need to apply a theme to try it.
+- Try a theme without applying it.
 
 ## Applying a cursor theme
 
-Open **Preferences** (`Ctrl+,`) to choose the apply method, then apply a theme from its page. Preferences shows a **Current Command** preview of the raw command template.
+Open **Preferences** (`Ctrl+,`) to choose the apply method, then apply a theme from its page. **Current Command** previews the raw command template.
 
-For **Custom command**, placeholders `{theme}` and `{size}` and environment variables `CURSORS_THEME` and `CURSORS_SIZE` are available. With a zsh helper function that accepts the theme name, an optional dark/light second argument, and the size through `set-cursor-size`, use:
+Methods: **Automatic**, **Custom command** and **Custom script**. Automatic maps the detected desktop to gsettings (GNOME, Cinnamon, MATE), KDE Plasma, Xfce or Hyprland. Sway and desktops without a mapping need a custom command or script.
 
-```sh
-zsh -ic 'set-cursor-theme "$CURSORS_THEME"; set-cursor-size "$CURSORS_SIZE"'
-```
+Commands support the `{theme}` and `{size}` placeholders and receive `CURSORS_THEME` and `CURSORS_SIZE` environment variables. Custom scripts also receive the theme name and size as arguments. Example custom command: `apply-cursor {theme} {size}`.
 
-When Cursors runs as a Flatpak, applying a theme executes a command on the host and needs explicit permission:
+When Cursors runs as a Flatpak, applying a theme runs a command on the host and needs explicit permission:
 
 ```sh
 flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cursors
@@ -44,13 +42,13 @@ flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cur
 
 **Warning:** `--talk-name=org.freedesktop.Flatpak` lets the Flatpak run commands on your host, including the configured custom command or script. Grant it only if you trust Cursors and the command or script you configure.
 
-Without this permission, viewing and searching themes still work, and applying reports an error.
+Without this permission, viewing and searching themes still work; applying reports an error.
 
-The Hyprland command runs `hyprctl setcursor` and needs a Hyprcursor-compatible theme. Legacy XCursor themes need a custom command that sets `XCURSOR_THEME` and `XCURSOR_SIZE` and reloads Hyprland.
+On Hyprland, the automatic command runs `hyprctl setcursor` and needs a Hyprcursor-compatible theme. Legacy XCursor themes need a custom command that sets `XCURSOR_THEME` and `XCURSOR_SIZE` and reloads Hyprland.
 
 Inside the Flatpak, custom script paths refer to host paths, not paths inside the sandbox.
 
-The Flathub submission uses the release-generated manifest from `just flathub-manifest <tag>`, which replaces the dev manifest's `type: dir` source with a git source. It does not use the dev manifest directly.
+Flathub uses the release manifest generated by `just flathub-manifest <tag>`, which swaps the dev manifest's `type: dir` source for a git source.
 
 ## Screenshots
 
@@ -111,7 +109,7 @@ chmod +x Cursors-x86_64.AppImage
 
 ### Themes in `~/.icons` with the Flatpak
 
-The Flatpak reads `~/.local/share/icons` and the system folders. When `~/.icons` is hidden, **Preferences** shows a **Themes in ~/.icons** section with a **Copy Command** row that copies this override command. Run it once to also show themes from `~/.icons`:
+The Flatpak reads `~/.local/share/icons` and system folders. If `~/.icons` is hidden, **Preferences** shows **Themes in ~/.icons** with a **Copy Command** row for this override. Run it once to also show themes from `~/.icons`:
 
 ```sh
 flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.cursors

@@ -2,10 +2,11 @@
 
 import os
 import threading
+from collections.abc import Callable
 from gettext import gettext as _
 from pathlib import Path
 
-from gi.repository import Adw, GLib, GObject, Gtk
+from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
 from .apply_theme import load_settings, run_apply
 from .cursor_cell import CursorCell
@@ -24,17 +25,28 @@ class ThemePage(Adw.NavigationPage):
     size = GObject.Property(type=int, default=32)
 
     view_stack: Adw.ViewStack = Gtk.Template.Child()
+    favorite_button: Gtk.ToggleButton = Gtk.Template.Child()
     apply_button: Gtk.Button = Gtk.Template.Child()
     size_button: Gtk.MenuButton = Gtk.Template.Child()
+    theme_menu_button: Gtk.MenuButton = Gtk.Template.Child()
     size_box: Gtk.Box = Gtk.Template.Child()
     sections_box: Gtk.Box = Gtk.Template.Child()
     page_title: Adw.WindowTitle = Gtk.Template.Child()
     test_bin: Adw.Bin = Gtk.Template.Child()
 
-    def __init__(self, theme: Theme, by_id: dict[str, Theme]):
+    def __init__(
+        self,
+        theme: Theme,
+        by_id: dict[str, Theme],
+        *,
+        is_favorite: bool = False,
+        on_favorite_changed: Callable[[str, bool], None] | None = None,
+    ):
         super().__init__(title=theme.name)
         self.theme = theme
         self.by_id = by_id
+        self._on_favorite_changed = on_favorite_changed
+        self._updating_favorite = False
         self.page_title.set_title(theme.name)
         # Frames of one nominal size per file; other sizes are dropped when the size changes.
         self._frames: dict[tuple[Path, int], list[Frame] | Exception] = {}
@@ -45,6 +57,21 @@ class ThemePage(Adw.NavigationPage):
         self._sizes = [s for s in theme_sizes(theme, by_id) if s >= MIN_SIZE]
         self._build_size_picker()
         self.apply_button.connect("clicked", self._on_apply_clicked)
+        self.favorite_button.set_active(is_favorite)
+        self.favorite_button.connect("toggled", self._on_favorite_toggled)
+        self._update_favorite_button()
+        copy_name = Gio.SimpleAction.new("copy-name", None)
+        copy_name.connect("activate", lambda *_args: self._copy_name())
+        copy_id = Gio.SimpleAction.new("copy-id", None)
+        copy_id.connect("activate", lambda *_args: self._copy_id())
+        actions = Gio.SimpleActionGroup()
+        actions.add_action(copy_name)
+        actions.add_action(copy_id)
+        self.insert_action_group("theme", actions)
+        menu = Gio.Menu()
+        menu.append(_("Copy Theme Name"), "theme.copy-name")
+        menu.append(_("Copy Theme ID"), "theme.copy-id")
+        self.theme_menu_button.set_menu_model(menu)
 
         for title, names in SECTIONS:
             box = self._add_section(_(title))
@@ -103,20 +130,49 @@ class ThemePage(Adw.NavigationPage):
         GLib.idle_add(self._apply_finished, ok, message)
 
     def _apply_finished(self, ok: bool, message: str) -> bool:
-        if self.get_root() is not None:
+        root = self.get_root()
+        if root is not None:
             self.apply_button.set_sensitive(True)
-            root = self.get_root()
-            show_toast = getattr(root, "show_toast", None)
-            if callable(show_toast):
-                if ok:
-                    show_toast(_("Cursor theme applied"))
-                else:
-                    show_toast(_("Could not apply cursor theme: {error}").format(error=message))
+            if ok:
+                self._show_toast(_("Theme applied"))
+            else:
+                self._show_toast(_("Could not apply theme: {error}").format(error=message))
             if ok:
                 refresh_current = getattr(root, "refresh_current_theme", None)
                 if callable(refresh_current):
                     refresh_current()
         return GLib.SOURCE_REMOVE
+
+    def _show_toast(self, message: str) -> None:
+        root = self.get_root()
+        if root is None:
+            return
+        show_toast = getattr(root, "show_toast", None)
+        if callable(show_toast):
+            show_toast(message)
+
+    def _on_favorite_toggled(self, *_args) -> None:
+        if self._updating_favorite:
+            return
+        self._update_favorite_button()
+        if self._on_favorite_changed is not None:
+            self._on_favorite_changed(self.theme.id, self.favorite_button.get_active())
+
+    def _update_favorite_button(self) -> None:
+        active = self.favorite_button.get_active()
+        icon = "starred-symbolic" if active else "non-starred-symbolic"
+        label = _("Remove from Favorites") if active else _("Add to Favorites")
+        self.favorite_button.set_icon_name(icon)
+        self.favorite_button.set_tooltip_text(label)
+        self.favorite_button.update_property([Gtk.AccessibleProperty.LABEL], [label])
+
+    def _copy_name(self) -> None:
+        self.get_clipboard().set(self.theme.name)
+        self._show_toast(_("Theme name copied"))
+
+    def _copy_id(self) -> None:
+        self.get_clipboard().set(self.theme.id)
+        self._show_toast(_("Theme ID copied"))
 
     def set_size(self, size: int) -> None:
         self._adjustment.set_value(size)
@@ -139,11 +195,11 @@ class ThemePage(Adw.NavigationPage):
         )
         for native in self._sizes:
             scale.add_mark(native, Gtk.PositionType.BOTTOM, None)
-        scale.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor Size")])
+        scale.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor size")])
         spin = Gtk.SpinButton(adjustment=self._adjustment, numeric=True, halign=Gtk.Align.CENTER)
-        spin.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor Size")])
+        spin.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor size")])
         hint = Gtk.Label(
-            label=_("Sizes included in the theme. Other sizes are scaled."),
+            label=_("Theme sizes; other sizes are scaled"),
             wrap=True,
             max_width_chars=34,
             xalign=0,
@@ -151,7 +207,7 @@ class ThemePage(Adw.NavigationPage):
         hint.add_css_class("caption")
         hint.add_css_class("dim-label")
         natives = Adw.ToggleGroup(halign=Gtk.Align.CENTER, visible=bool(self._sizes))
-        natives.update_property([Gtk.AccessibleProperty.LABEL], [_("Theme Sizes")])
+        natives.update_property([Gtk.AccessibleProperty.LABEL], [_("Theme sizes")])
         for native in self._sizes:
             natives.add(
                 Adw.Toggle(
@@ -191,7 +247,7 @@ class ThemePage(Adw.NavigationPage):
         label = _("{size} px").format(size=size)
         self.size_button.set_label(label)
         self.size_button.update_property(
-            [Gtk.AccessibleProperty.LABEL], [_("Cursor Size, {size}").format(size=label)]
+            [Gtk.AccessibleProperty.LABEL], [_("Cursor size, {size}").format(size=label)]
         )
         name = str(size) if size in self._sizes else None
         if self._natives.get_active_name() != name:

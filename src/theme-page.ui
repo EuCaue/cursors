@@ -11,11 +11,11 @@
               <object class="AdwWindowTitle" id="page_title"/>
             </property>
             <child type="end">
-              <object class="GtkButton" id="apply_button">
-                <property name="icon-name">object-select-symbolic</property>
-                <property name="tooltip-text" translatable="yes">Apply Cursor Theme</property>
+              <object class="GtkMenuButton" id="theme_menu_button">
+                <property name="icon-name">open-menu-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Theme Menu</property>
                 <accessibility>
-                  <property name="label" translatable="yes">Apply Cursor Theme</property>
+                  <property name="label" translatable="yes">Theme Menu</property>
                 </accessibility>
               </object>
             </child>
@@ -37,6 +37,24 @@
                     </property>
                   </object>
                 </property>
+              </object>
+            </child>
+            <child type="end">
+              <object class="GtkButton" id="apply_button">
+                <property name="icon-name">object-select-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Apply Cursor Theme</property>
+                <accessibility>
+                  <property name="label" translatable="yes">Apply Cursor Theme</property>
+                </accessibility>
+              </object>
+            </child>
+            <child type="end">
+              <object class="GtkToggleButton" id="favorite_button">
+                <property name="icon-name">non-starred-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Add to Favorites</property>
+                <accessibility>
+                  <property name="label" translatable="yes">Add to Favorites</property>
+                </accessibility>
               </object>
             </child>
           </object>

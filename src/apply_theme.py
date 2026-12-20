@@ -111,13 +111,13 @@ def command_preview(settings: ApplySettings, desktop: str = "") -> str:
     if mode == "auto":
         resolved = auto_mode(desktop)
         if resolved is None:
-            return _("No automatic command for this desktop; choose a custom command.")
+            return _("No automatic command for this desktop")
         return PRESET_COMMANDS[resolved]
     if mode == "command":
-        return settings.command.strip() or _("No command configured.")
+        return settings.command.strip() or _("No command configured")
     raw = settings.script.strip()
     if not raw:
-        return _("No script configured.")
+        return _("No script configured")
     return f"{raw} {{theme}} {{size}}"
 
 
@@ -137,22 +137,17 @@ def build_argv(
     if mode == "auto":
         resolved = auto_mode(desktop)
         if resolved is None:
-            raise ValueError(
-                _(
-                    "Could not detect the desktop for the automatic apply command; "
-                    "choose a preset or custom command"
-                )
-            )
+            raise ValueError(_("No desktop detected"))
         mode = resolved
     if mode == "command":
         template = settings.command.strip()
         if not template:
-            raise ValueError(_("No apply command configured"))
+            raise ValueError(_("Enter a command"))
         return ["/bin/sh", "-c", expand_command(template, theme, size)]
     if mode == "script":
         raw = settings.script.strip()
         if not raw:
-            raise ValueError(_("No apply script configured"))
+            raise ValueError(_("Choose a script"))
         path = Path(raw).expanduser()
         if flatpak:
             shell = (
@@ -163,9 +158,9 @@ def build_argv(
             )
             return ["/bin/sh", "-c", shell, "sh", str(path), theme, str(size)]
         if not path.is_file():
-            raise ValueError(_(f"Script not found: {path}"))
+            raise ValueError(_("Script not found: {path}").format(path=path))
         if not os.access(path, os.X_OK):
-            raise ValueError(_(f"Script is not executable: {path}"))
+            raise ValueError(_("Script is not executable: {path}").format(path=path))
         return [str(path), theme, str(size)]
     template = PRESET_COMMANDS[mode]
     return ["/bin/sh", "-c", expand_command(template, theme, size)]

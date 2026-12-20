@@ -155,7 +155,7 @@ class TestScene(Gtk.Box):
     def _text_row(self) -> Gtk.Widget:
         text = Gtk.Label(
             label=_(
-                "Hover over each item to try its cursor. Select this text to try the text cursor."
+                "Hover over an item to try its cursor. Select this text to try the text cursor"
             ),
             wrap=True,
             selectable=True,
@@ -208,7 +208,7 @@ class TestScene(Gtk.Box):
             for c, name in enumerate(names):
                 if name is None:
                     inner = Gtk.Label(
-                        label=_("Hover over the edges and corners"),
+                        label=_("Hover over edges and corners"),
                         wrap=True,
                         justify=Gtk.Justification.CENTER,
                         hexpand=True,
