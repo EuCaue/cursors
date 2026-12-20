@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import os
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -7,7 +8,7 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
-from .current_theme import CurrentCursor, detect_current_theme
+from .current_theme import CurrentCursor, detect_current_theme, detect_gtk_cursor
 from .themes import (
     Theme,
     compile_query,
@@ -99,7 +100,11 @@ class CursorsWindow(Adw.ApplicationWindow):
             print(f"cursors: {e}", file=sys.stderr)
             GLib.idle_add(self._failed, e)
             return
-        GLib.idle_add(self._loaded, dirs, themes)
+        try:
+            current = detect_current_theme(include_gtk=False)
+        except Exception:
+            current = None
+        GLib.idle_add(self._loaded, dirs, themes, current)
 
     def _failed(self, error: Exception) -> bool:
         if self._closing:
@@ -109,7 +114,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self.stack.set_visible_child_name("empty")
         return GLib.SOURCE_REMOVE
 
-    def _loaded(self, dirs, themes: list[Theme]) -> bool:
+    def _loaded(self, dirs, themes: list[Theme], current: CurrentCursor | None) -> bool:
         if self._closing:
             return GLib.SOURCE_REMOVE
         self.by_id = {t.id: t for t in themes}
@@ -123,10 +128,11 @@ class CursorsWindow(Adw.ApplicationWindow):
             )
         )
         self._store.splice(0, 0, [ThemeItem(t) for t in themes])
-        try:
-            current = detect_current_theme()
-        except Exception:
-            current = None
+        if current is None and os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+            try:
+                current = detect_gtk_cursor()
+            except Exception:
+                current = None
         self._current = current
         self._current_theme = (
             find_theme(themes, current.theme) if current is not None and current.theme else None
@@ -134,6 +140,19 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._update_current_button()
         self._update_stack()
         return GLib.SOURCE_REMOVE
+
+    def refresh_current_theme(self) -> None:
+        try:
+            current = detect_current_theme()
+        except Exception:
+            current = None
+        self._current = current
+        self._current_theme = (
+            find_theme(list(self.by_id.values()), current.theme)
+            if current is not None and current.theme
+            else None
+        )
+        self._update_current_button()
 
     def _update_stack(self) -> None:
         if not self._ready:

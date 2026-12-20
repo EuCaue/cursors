@@ -1,6 +1,7 @@
 # List of source files containing translatable strings.
 data/io.github.eucaue.cursors.desktop.in
 data/io.github.eucaue.cursors.metainfo.xml.in
+src/apply_theme.py
 src/cursor_cell.py
 src/main.py
 src/names.py

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import os
+
 import pytest
 
 from cursors.apply_theme import (
@@ -58,3 +60,41 @@ def test_run_apply_script_receives_args_and_env(tmp_path):
     )
     assert result.returncode == 0
     assert result.stdout == "Bibata Modern|32|Bibata Modern|32"
+
+
+def test_nonexecutable_script_raises(tmp_path):
+    script = tmp_path / "apply.sh"
+    script.write_text("#!/bin/sh\nexit 0\n")
+    script.chmod(0o644)
+    with pytest.raises(ValueError, match="executable"):
+        build_argv(ApplySettings(mode="script", script=str(script)), "Adwaita", 24)
+
+
+def test_flatpak_script_defers_validation_to_host_shell():
+    argv = build_argv(
+        ApplySettings(mode="script", script="/host/only/apply.sh"),
+        "Adwaita",
+        24,
+        flatpak=True,
+    )
+    assert argv[:2] == ["/bin/sh", "-c"]
+    assert argv[-3:] == ["/host/only/apply.sh", "Adwaita", "24"]
+
+
+def test_run_apply_flatpak_prefixes_flatpak_spawn(tmp_path):
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    spawn = bindir / "flatpak-spawn"
+    spawn.write_text('#!/bin/sh\nshift\nexec "$@"\n')
+    spawn.chmod(0o755)
+    env = dict(os.environ)
+    env["PATH"] = f"{bindir}:/usr/bin:/bin"
+    result = run_apply(
+        ApplySettings(mode="command", command="printf ok"),
+        "Adwaita",
+        24,
+        env=env,
+        flatpak=True,
+    )
+    assert result.returncode == 0
+    assert result.stdout == "ok"
