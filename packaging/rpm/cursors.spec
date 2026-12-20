@@ -14,10 +14,10 @@ BuildRequires:  gettext
 BuildRequires:  desktop-file-utils
 BuildRequires:  appstream
 BuildRequires:  python3-devel
-BuildRequires:  gtk4-devel >= 4.10.0
+BuildRequires:  gtk4-devel >= 4.12.0
 BuildRequires:  libadwaita-devel >= 1.8.0
 Requires:       python3-gobject
-Requires:       gtk4 >= 4.10.0
+Requires:       gtk4 >= 4.12.0
 Requires:       libadwaita >= 1.8.0
 
 %description
