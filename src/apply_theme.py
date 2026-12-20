@@ -6,6 +6,7 @@ import shlex
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
+from gettext import gettext as _
 from pathlib import Path
 
 MODES = (
@@ -119,30 +120,47 @@ def expand_command(template: str, theme: str, size: int) -> str:
     return template.replace("{theme}", shlex.quote(theme)).replace("{size}", str(int(size)))
 
 
-def build_argv(settings: ApplySettings, theme: str, size: int, desktop: str = "") -> list[str]:
+def build_argv(
+    settings: ApplySettings,
+    theme: str,
+    size: int,
+    desktop: str = "",
+    *,
+    flatpak: bool = False,
+) -> list[str]:
     mode = settings.mode if settings.mode in MODES else "auto"
     if mode == "auto":
         resolved = auto_mode(desktop)
         if resolved is None:
             raise ValueError(
-                "Could not detect the desktop for the automatic apply command; "
-                "choose a preset or custom command"
+                _(
+                    "Could not detect the desktop for the automatic apply command; "
+                    "choose a preset or custom command"
+                )
             )
         mode = resolved
     if mode == "command":
         template = settings.command.strip()
         if not template:
-            raise ValueError("No apply command configured")
+            raise ValueError(_("No apply command configured"))
         return ["/bin/sh", "-c", expand_command(template, theme, size)]
     if mode == "script":
         raw = settings.script.strip()
         if not raw:
-            raise ValueError("No apply script configured")
+            raise ValueError(_("No apply script configured"))
         path = Path(raw).expanduser()
+        if flatpak:
+            shell = (
+                "script=$1; theme=$2; size=$3; "
+                '[ -f "$script" ] || { echo "Script not found: $script" >&2; exit 1; }; '
+                '[ -x "$script" ] || { echo "Script is not executable: $script" >&2; exit 1; }; '
+                'exec "$script" "$theme" "$size"'
+            )
+            return ["/bin/sh", "-c", shell, "sh", str(path), theme, str(size)]
         if not path.is_file():
-            raise ValueError(f"Script not found: {path}")
+            raise ValueError(_(f"Script not found: {path}"))
         if not os.access(path, os.X_OK):
-            raise ValueError(f"Script is not executable: {path}")
+            raise ValueError(_(f"Script is not executable: {path}"))
         return [str(path), theme, str(size)]
     template = PRESET_COMMANDS[mode]
     return ["/bin/sh", "-c", expand_command(template, theme, size)]
@@ -158,9 +176,9 @@ def run_apply(
     flatpak: bool | None = None,
     timeout: int = 60,
 ) -> subprocess.CompletedProcess[str]:
-    argv = build_argv(settings, theme, size, desktop)
     if flatpak is None:
         flatpak = Path("/.flatpak-info").exists()
+    argv = build_argv(settings, theme, size, desktop, flatpak=flatpak)
     if flatpak:
         argv = ["flatpak-spawn", "--host", *argv]
     run_env = dict(os.environ if env is None else env)

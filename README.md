@@ -36,7 +36,13 @@ When Cursors runs as a Flatpak, applying a theme executes a command on the host 
 flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cursors
 ```
 
+**Warning:** `--talk-name=org.freedesktop.Flatpak` lets the Flatpak run commands on your host, including the configured custom command or script. Grant it only if you trust Cursors and the command or script you configure.
+
 Without this permission, viewing and searching themes still work, and applying reports an error.
+
+The Hyprland preset runs `hyprctl setcursor` and needs a Hyprcursor-compatible theme. Legacy XCursor themes need a custom command that sets `XCURSOR_THEME` and `XCURSOR_SIZE` and reloads Hyprland.
+
+Inside the Flatpak, custom script paths refer to host paths, not paths inside the sandbox.
 
 The Flathub submission uses the release-generated manifest from `just flathub-manifest <tag>`, which replaces the dev manifest's `type: dir` source with a git source. It does not use the dev manifest directly.
 

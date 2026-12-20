@@ -11,9 +11,10 @@
     <p>The gallery shows the configured cursor theme and size. Clicking the indicator jumps to and highlights that theme.</p>
     <p>Search matches fuzzily. Use -term or !term to exclude themes, and /regex/ or regex syntax such as ^win.* to match a pattern.</p>
     <p>Apply a theme from its page with a configurable method: Automatic, GNOME, Cinnamon, MATE, KDE Plasma, Xfce, Hyprland, Custom command or Custom script. Commands support {theme} and {size} placeholders, and the app sets CURSORS_THEME and CURSORS_SIZE environment variables. Sway and desktops without a built-in method need a custom command. On Wayland the cursor role under the pointer cannot be detected, so the indicator shows only the configured theme and size.</p>
+    <p>The Hyprland preset runs hyprctl setcursor and needs a Hyprcursor-compatible theme. Legacy XCursor themes need a custom command that sets XCURSOR_THEME and XCURSOR_SIZE and reloads Hyprland.</p>
     <p>When installed as a Flatpak, applying a theme runs a command on the host. This requires the explicit permission:</p>
     <p>flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cursors</p>
-    <p>Without this permission, viewing and searching themes still work, and applying reports an error.</p>
+    <p>This permission lets the Flatpak run commands on the host, including the configured command or script, so grant it only if you trust the app and the command. Without this permission, viewing and searching themes still work, and applying reports an error.</p>
   </description>
   <developer id="io.github.eucaue">
     <name translate="no">EuCaue</name>

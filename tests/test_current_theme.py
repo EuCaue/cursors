@@ -56,3 +56,47 @@ def test_environment_priority_and_kde_detection(tmp_path):
 def test_missing_flatpak_sources_degrade_to_none(tmp_path):
     env = {"XDG_CURRENT_DESKTOP": "KDE", "XDG_CONFIG_HOME": str(tmp_path / "absent")}
     assert detect_current_theme(env=env, home=tmp_path, flatpak=False) is None
+
+
+def test_parse_default_index_name_wins_over_inherits():
+    text = "[Icon Theme]\nName=Adwaita\nInherits=hicolor\n"
+    assert parse_default_index(text) == "Adwaita"
+
+
+def test_kde_env_overrides_config_when_both_set(tmp_path):
+    cfg = tmp_path / "config"
+    (cfg / "kcminputrc").parent.mkdir(parents=True)
+    (cfg / "kcminputrc").write_text("[Mouse]\ncursorTheme=Breeze\ncursorSize=40\n")
+    env = {
+        "XDG_CURRENT_DESKTOP": "KDE",
+        "XDG_CONFIG_HOME": str(cfg),
+        "XCURSOR_THEME": "EnvTheme",
+        "XCURSOR_SIZE": "32",
+    }
+    assert detect_current_theme(env=env, home=tmp_path, flatpak=False) == CurrentCursor(
+        "EnvTheme", 32, "Xcursor environment"
+    )
+
+
+def test_lxqt_wayland_uses_default_index_first(tmp_path):
+    cfg = tmp_path / "config"
+    (cfg / "lxqt").mkdir(parents=True)
+    (cfg / "lxqt" / "session.conf").write_text("[Mouse]\ncursor_theme=Old\ncursor_size=24\n")
+    icons = tmp_path / ".icons" / "default"
+    icons.mkdir(parents=True)
+    (icons / "index.theme").write_text("[Icon Theme]\nName=Adwaita\nInherits=hicolor\n")
+    env = {
+        "XDG_CURRENT_DESKTOP": "LXQt",
+        "XDG_CONFIG_HOME": str(cfg),
+        "WAYLAND_DISPLAY": "wayland-0",
+    }
+    assert detect_current_theme(env=env, home=tmp_path, flatpak=False) == CurrentCursor(
+        "Adwaita", None, "LXQt"
+    )
+
+
+def test_flatpak_unknown_desktop_uses_environment(tmp_path):
+    env = {"XDG_CURRENT_DESKTOP": "KDE", "HYPRCURSOR_THEME": "Bibata", "HYPRCURSOR_SIZE": "32"}
+    assert detect_current_theme(env=env, home=tmp_path, flatpak=True) == CurrentCursor(
+        "Bibata", 32, "Hyprcursor environment"
+    )

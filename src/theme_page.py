@@ -75,14 +75,18 @@ class ThemePage(Adw.NavigationPage):
             return
         self.apply_button.set_sensitive(False)
         settings = load_settings()
-        threading.Thread(target=self._apply_worker, args=(settings,), daemon=True).start()
+        theme_id = self.theme.id
+        size = self.size
+        threading.Thread(
+            target=self._apply_worker, args=(settings, theme_id, size), daemon=True
+        ).start()
 
-    def _apply_worker(self, settings) -> None:
+    def _apply_worker(self, settings, theme_id: str, size: int) -> None:
         try:
             result = run_apply(
                 settings,
-                self.theme.id,
-                self.size,
+                theme_id,
+                size,
                 desktop=os.environ.get("XDG_CURRENT_DESKTOP", ""),
             )
         except Exception as e:
@@ -94,7 +98,7 @@ class ThemePage(Adw.NavigationPage):
             output = result.stderr or result.stdout or ""
             message = next(
                 (line.strip() for line in output.splitlines() if line.strip()),
-                f"exit code {result.returncode}",
+                _("Exit code {code}").format(code=result.returncode),
             )
         GLib.idle_add(self._apply_finished, ok, message)
 
@@ -108,6 +112,10 @@ class ThemePage(Adw.NavigationPage):
                     show_toast(_("Cursor theme applied"))
                 else:
                     show_toast(_("Could not apply cursor theme: {error}").format(error=message))
+            if ok:
+                refresh_current = getattr(root, "refresh_current_theme", None)
+                if callable(refresh_current):
+                    refresh_current()
         return GLib.SOURCE_REMOVE
 
     def set_size(self, size: int) -> None:

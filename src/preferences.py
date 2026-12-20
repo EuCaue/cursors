@@ -143,6 +143,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         if path:
             self._script_row.set_text(path)
             self._validate()
+            self._save_fields()
 
     def _update_visibility(self) -> None:
         mode = self._selected_mode()
@@ -159,6 +160,8 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
             raw = self._script_row.get_text().strip()
             if not raw:
                 message = _("Choose an existing script file.")
+            elif Path("/.flatpak-info").exists():
+                message = self._script_description
             else:
                 path = Path(raw).expanduser()
                 if not path.is_file():

@@ -160,6 +160,9 @@ def parse_default_index(text: str) -> str | None:
         return None
     if not parser.has_section("Icon Theme"):
         return None
+    name = _unquote(parser.get("Icon Theme", "Name", fallback=""))
+    if name and name != "Default":
+        return name
     inherits = _unquote(parser.get("Icon Theme", "Inherits", fallback=""))
     if inherits:
         first = next(
@@ -168,10 +171,7 @@ def parse_default_index(text: str) -> str | None:
         )
         if first:
             return first
-    name = _unquote(parser.get("Icon Theme", "Name", fallback=""))
-    if not name or name == "Default":
-        return None
-    return name
+    return None
 
 
 def detect_from_environment(env: Mapping[str, str]) -> CurrentCursor | None:
@@ -329,6 +329,10 @@ def _native_cursor(
     theme: str | None = None
     size: int | None = None
     if "kde" in desktop or "plasma" in desktop:
+        xcursor_theme = _unquote(env.get("XCURSOR_THEME"))
+        xcursor_size = _positive_int(env.get("XCURSOR_SIZE"))
+        if xcursor_theme and xcursor_size:
+            return CurrentCursor(xcursor_theme, xcursor_size, "Xcursor environment")
         text = _read_text(config_home / "kcminputrc")
         if text is not None:
             theme, size = parse_kde_inputrc(text)
@@ -354,6 +358,16 @@ def _native_cursor(
             if theme:
                 return CurrentCursor(theme, size, "Xfce")
     elif "lxqt" in desktop:
+        if env.get("WAYLAND_DISPLAY"):
+            for path in (
+                home / ".icons/default/index.theme",
+                Path("/usr/share/icons/default/index.theme"),
+            ):
+                text = _read_text(path)
+                if text is not None:
+                    theme = parse_default_index(text)
+                if theme:
+                    return CurrentCursor(theme, None, "LXQt")
         text = _read_text(config_home / "lxqt/session.conf")
         if text is not None:
             theme, size = parse_lxqt_session(text)
@@ -386,10 +400,15 @@ def _native_cursor(
     return None
 
 
+def detect_gtk_cursor() -> CurrentCursor | None:
+    return _gtk_settings_cursor()
+
+
 def detect_current_theme(
     env: Mapping[str, str] | None = None,
     home: Path | None = None,
     flatpak: bool | None = None,
+    include_gtk: bool = True,
 ) -> CurrentCursor | None:
     env = os.environ if env is None else env
     home = Path.home() if home is None else Path(home)
@@ -412,6 +431,8 @@ def detect_current_theme(
     if result is not None and result.theme:
         return result
 
+    if not include_gtk:
+        return None
     if not env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"):
         return None
     return _gtk_settings_cursor()

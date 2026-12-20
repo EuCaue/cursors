@@ -71,6 +71,9 @@
                               <object class="GtkMenuButton" id="search_help_button">
                                 <property name="icon-name">help-about-symbolic</property>
                                 <property name="tooltip-text" translatable="yes">Search Syntax</property>
+                                <accessibility>
+                                  <property name="label" translatable="yes">Search Syntax</property>
+                                </accessibility>
                                 <property name="valign">center</property>
                                 <property name="popover">
                                   <object class="GtkPopover">
