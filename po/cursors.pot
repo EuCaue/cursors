@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 03:08-0300\n"
+"POT-Creation-Date: 2026-12-20 00:57-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,10 +16,11 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 #: data/io.github.eucaue.cursors.desktop.in:2
-#: data/io.github.eucaue.cursors.metainfo.xml.in:6 src/theme-page.ui:56
-#: src/window.ui:6 src/window.ui:16
+#: data/io.github.eucaue.cursors.metainfo.xml.in:6 src/theme-page.ui:66
+#: src/window.ui:6 src/window.ui:18
 msgid "Cursors"
 msgstr ""
 
@@ -38,8 +39,9 @@ msgstr ""
 
 #: data/io.github.eucaue.cursors.metainfo.xml.in:9
 msgid ""
-"See every cursor of every installed theme, with animations and the exact "
-"click point. Pick any size to see how the theme scales."
+"View every cursor of every installed cursor theme, with animations and the "
+"exact click point. Choose any size from 8 to 256 px to see how the theme "
+"scales."
 msgstr ""
 
 #: data/io.github.eucaue.cursors.metainfo.xml.in:10
@@ -48,28 +50,128 @@ msgid ""
 "a theme without applying it."
 msgstr ""
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:26
+#: data/io.github.eucaue.cursors.metainfo.xml.in:11
+msgid ""
+"The gallery shows the number of visible themes and indicates the current "
+"configured cursor theme and size. Click the indicator to jump to and "
+"highlight that theme."
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:12
+msgid ""
+"Mark themes as favorites from theme cards or the theme page, then filter the "
+"gallery with Favorites. Favorites persist between runs. Copy a theme's name "
+"or ID from the theme page menu."
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:13
+msgid ""
+"Search matches fuzzily. Use !term to exclude themes. A leading - is literal "
+"text, so -White finds names containing -White. Only /regex/ terms are "
+"regular expressions."
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:14
+msgid ""
+"Apply a theme from its page with Automatic, Custom command or Custom script. "
+"Automatic uses the detected desktop command: gsettings for GNOME, Cinnamon "
+"and MATE, KDE Plasma, Xfce or Hyprland. Custom command supports the {theme} "
+"and {size} placeholders and the CURSORS_THEME and CURSORS_SIZE environment "
+"variables. Sway and desktops without an automatic mapping need a custom "
+"command or script."
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:15
+msgid ""
+"On Wayland the cursor role under the pointer cannot be detected, so the "
+"indicator shows only the configured theme and size."
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:16
+msgid ""
+"The Hyprland command runs hyprctl setcursor and needs a Hyprcursor-"
+"compatible theme. Legacy XCursor themes need a custom command that sets "
+"XCURSOR_THEME and XCURSOR_SIZE and reloads Hyprland."
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:17
+msgid ""
+"When installed as a Flatpak, applying a theme runs a command on the host. "
+"This needs explicit permission:"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:18
+msgid ""
+"flatpak override --user --talk-name=org.freedesktop.Flatpak "
+"io.github.eucaue.cursors"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:19
+msgid ""
+"This permission lets the Flatpak run commands on the host, including the "
+"configured command or script. Grant it only if you trust Cursors and the "
+"command you configure. Without it, viewing and searching themes still work; "
+"applying reports an error."
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:37
 msgid "Every cursor of a theme with its click point"
 msgstr ""
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:30
+#: data/io.github.eucaue.cursors.metainfo.xml.in:41
 msgid "All installed cursor themes"
 msgstr ""
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:34
+#: data/io.github.eucaue.cursors.metainfo.xml.in:45
 msgid "Test area with the real pointer"
 msgstr ""
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:48
+#: data/io.github.eucaue.cursors.metainfo.xml.in:59
 msgid ""
 "First release. Browse every installed cursor theme, see each cursor at any "
 "size with its click point and animation, and try the cursors with your own "
 "pointer."
 msgstr ""
 
-#: src/cursor_cell.py:15 src/test_scene.py:48
+#: src/apply_theme.py:115 src/apply_theme.py:143
+msgid ""
+"No automatic command for this desktop; choose Custom command or Custom script"
+msgstr ""
+
+#: src/apply_theme.py:119
+msgid "No command configured"
+msgstr ""
+
+#: src/apply_theme.py:122
+msgid "No script configured"
+msgstr ""
+
+#: src/apply_theme.py:149
+msgid "Enter a command"
+msgstr ""
+
+#: src/apply_theme.py:154
+msgid "Choose a script"
+msgstr ""
+
+#: src/apply_theme.py:165
+#, python-brace-format
+msgid "Script not found: {path}"
+msgstr ""
+
+#: src/apply_theme.py:167
+#, python-brace-format
+msgid "Script is not executable: {path}"
+msgstr ""
+
+#: src/cursor_cell.py:15 src/test_scene.py:49
 #, python-brace-format
 msgid "{name}, missing"
+msgstr ""
+
+#: src/cursor_cell.py:17
+#, python-brace-format
+msgid "{label}, {width}×{height}"
 msgstr ""
 
 #: src/cursor_cell.py:18
@@ -77,56 +179,43 @@ msgstr ""
 msgid "{text}, animated"
 msgstr ""
 
-#: src/cursor_cell.py:93
+#: src/cursor_cell.py:97
 #, python-brace-format
 msgid "{name} · Scaled from {size} px"
 msgstr ""
 
-#: src/cursor_cell.py:105
+#: src/cursor_cell.py:109
 msgid "Missing"
 msgstr ""
 
-#: src/cursor_cell.py:112
+#: src/cursor_cell.py:116
 msgid "Unreadable"
 msgstr ""
 
-#: src/main.py:46
-msgid "A GNOME app to view every cursor of your installed cursor themes."
+#: src/cursor_cell.py:120
+#, python-brace-format
+msgid "{label}, {note}"
+msgstr ""
+
+#: src/main.py:51
+msgid "View every cursor in installed cursor themes"
 msgstr ""
 
 #. Translators: replace with your name, one per line
-#: src/main.py:51
+#: src/main.py:56
 msgid "translator-credits"
 msgstr ""
 
-#: src/main.py:55
+#: src/main.py:60
 msgid "Donate"
 msgstr ""
 
-#: src/main.py:56
+#: src/main.py:61
 msgid "Flexa"
 msgstr ""
 
-#: src/main.py:57
-msgid "Quick Lofi"
-msgstr ""
-
 #: src/main.py:62
-msgid "Themes in ~/.icons"
-msgstr ""
-
-#: src/main.py:64
-msgid ""
-"Cursors can't read this folder yet. Copy the command, run it in a terminal, "
-"then restart Cursors."
-msgstr ""
-
-#: src/main.py:70
-msgid "_Close"
-msgstr ""
-
-#: src/main.py:71
-msgid "C_opy Command"
+msgid "Quick Lofi"
 msgstr ""
 
 #: src/names.py:10 src/shortcuts-dialog.ui:7
@@ -137,7 +226,7 @@ msgstr ""
 msgid "Drag and Drop"
 msgstr ""
 
-#: src/names.py:19 src/test_scene.py:195
+#: src/names.py:19 src/test_scene.py:224
 msgid "Resize"
 msgstr ""
 
@@ -285,123 +374,361 @@ msgstr ""
 msgid "Zoom Out"
 msgstr ""
 
-#: src/shortcuts-dialog.ui:10
-msgid "Search Themes"
+#: src/preferences.py:30 src/shortcuts-dialog.ui:28
+msgid "Preferences"
+msgstr ""
+
+#: src/preferences.py:37
+msgid "Automatic"
+msgstr ""
+
+#: src/preferences.py:38
+msgid "Custom command"
+msgstr ""
+
+#: src/preferences.py:39
+msgid "Custom script"
+msgstr ""
+
+#: src/preferences.py:43
+msgid "Applying Cursor Themes"
+msgstr ""
+
+#: src/preferences.py:45
+msgid "_Method"
+msgstr ""
+
+#: src/preferences.py:55
+#, python-brace-format
+msgid "Use {{theme}} and {{size}}. Example: {command}"
+msgstr ""
+
+#: src/preferences.py:59
+msgid "Current Command"
+msgstr ""
+
+#: src/preferences.py:60
+msgid "Placeholders are filled when applied"
+msgstr ""
+
+#: src/preferences.py:63 src/preferences.py:78
+msgid "_Command"
+msgstr ""
+
+#: src/preferences.py:74
+msgid "Custom Command"
+msgstr ""
+
+#: src/preferences.py:89
+msgid "Theme name and size are passed as arguments"
+msgstr ""
+
+#: src/preferences.py:91
+msgid "Custom Script"
+msgstr ""
+
+#: src/preferences.py:95
+msgid "_Script path"
+msgstr ""
+
+#: src/preferences.py:105
+msgid "_Select Script…"
+msgstr ""
+
+#: src/preferences.py:115
+msgid "Themes in ~/.icons"
+msgstr ""
+
+#: src/preferences.py:116
+msgid "Copy the command, run it in a terminal, then restart Cursors"
+msgstr ""
+
+#: src/preferences.py:119
+msgid "_Copy Command"
+msgstr ""
+
+#: src/preferences.py:167
+msgid "Could not save settings"
+msgstr ""
+
+#: src/preferences.py:177
+msgid "Select Script"
+msgstr ""
+
+#: src/preferences.py:202
+msgid "Command copied"
+msgstr ""
+
+#: src/preferences.py:209
+#, python-brace-format
+msgid "Enter a command. Example: {command}"
+msgstr ""
+
+#: src/preferences.py:216 src/preferences.py:222
+msgid "Choose an existing script file"
+msgstr ""
+
+#: src/preferences.py:224
+msgid "Choose an executable script"
+msgstr ""
+
+#: src/shortcuts-dialog.ui:10 src/window.ui:27 src/window.ui:29
+msgid "Search"
 msgstr ""
 
 #: src/shortcuts-dialog.ui:16
-msgid "Go Back"
+msgid "Back"
 msgstr ""
 
-#: src/shortcuts-dialog.ui:22
-msgid "Show Main Menu"
-msgstr ""
-
-#: src/shortcuts-dialog.ui:28
-msgid "Keyboard Shortcuts"
-msgstr ""
-
-#: src/shortcuts-dialog.ui:34
-msgid "Close Window"
-msgstr ""
-
-#: src/shortcuts-dialog.ui:40
-msgid "Quit"
-msgstr ""
-
-#: src/test_scene.py:138
-msgid ""
-"Hover over each item to try its cursor. Select this text to try the text "
-"cursor."
-msgstr ""
-
-#: src/test_scene.py:151
-msgid "Example Link"
-msgstr ""
-
-#: src/test_scene.py:153
-msgid "Disabled"
-msgstr ""
-
-#: src/test_scene.py:186
-msgid "Hover over the edges and corners"
-msgstr ""
-
-#: src/theme-page.ui:17 src/window.ui:33
+#: src/shortcuts-dialog.ui:22 src/window.ui:77 src/window.ui:79
 msgid "Main Menu"
 msgstr ""
 
-#: src/theme-page.ui:24 src/theme_page.py:87 src/theme_page.py:89
+#: src/shortcuts-dialog.ui:34
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: src/shortcuts-dialog.ui:40
+msgid "Close Window"
+msgstr ""
+
+#: src/shortcuts-dialog.ui:46
+msgid "Quit"
+msgstr ""
+
+#: src/test_scene.py:158
+msgid ""
+"Hover over an item to try its cursor. Select this text to try the text cursor"
+msgstr ""
+
+#: src/test_scene.py:170
+msgid "Example Link"
+msgstr ""
+
+#: src/test_scene.py:172
+msgid "Disabled"
+msgstr ""
+
+#: src/test_scene.py:211
+msgid "Hover over the edges and corners"
+msgstr ""
+
+#: src/theme-page.ui:16 src/theme-page.ui:18
+msgid "Theme Menu"
+msgstr ""
+
+#: src/theme-page.ui:25
 msgid "Cursor Size"
 msgstr ""
 
-#: src/theme-page.ui:83
+#: src/theme-page.ui:45 src/theme-page.ui:47 src/theme_page.py:171
+#: src/window.py:409 src/window.py:414 src/window.py:433
+msgid "Add to Favorites"
+msgstr ""
+
+#: src/theme-page.ui:93
 msgid "Test"
 msgstr ""
 
-#: src/theme-page.ui:98 src/window.ui:136
-msgid "_Themes in ~/.icons…"
+#: src/theme_page.py:74
+msgid "Apply Cursor Theme"
 msgstr ""
 
-#: src/theme-page.ui:103 src/window.ui:141
-msgid "_Keyboard Shortcuts"
+#: src/theme_page.py:75
+msgid "Copy Theme Name"
 msgstr ""
 
-#: src/theme-page.ui:107 src/window.ui:145
-msgid "_About Cursors"
+#: src/theme_page.py:76
+msgid "Copy Theme ID"
 msgstr ""
 
-#: src/theme_page.py:50
+#: src/theme_page.py:85
 #, python-brace-format
 msgid "From {theme}"
 msgstr ""
 
-#: src/theme_page.py:91
-msgid "Sizes included in the theme. Other sizes are scaled."
+#: src/theme_page.py:133
+#, python-brace-format
+msgid "Exit code {code}"
 msgstr ""
 
-#: src/theme_page.py:99
-msgid "Theme Sizes"
+#: src/theme_page.py:144
+msgid "Theme applied"
 msgstr ""
 
-#: src/theme_page.py:102 src/theme_page.py:129
+#: src/theme_page.py:146
+#, python-brace-format
+msgid "Could not apply theme: {error}"
+msgstr ""
+
+#: src/theme_page.py:171 src/window.py:433
+msgid "Remove from Favorites"
+msgstr ""
+
+#: src/theme_page.py:178
+msgid "Theme name copied"
+msgstr ""
+
+#: src/theme_page.py:182
+msgid "Theme ID copied"
+msgstr ""
+
+#: src/theme_page.py:205 src/theme_page.py:207
+msgid "Cursor size"
+msgstr ""
+
+#: src/theme_page.py:209
+msgid "Theme sizes; other sizes are scaled"
+msgstr ""
+
+#: src/theme_page.py:217
+msgid "Theme sizes"
+msgstr ""
+
+#: src/theme_page.py:221 src/theme_page.py:254
 #, python-brace-format
 msgid "{size} px"
 msgstr ""
 
-#: src/theme_page.py:132
+#: src/theme_page.py:257
 #, python-brace-format
-msgid "Cursor Size, {size}"
+msgid "Cursor size, {size}"
 msgstr ""
 
-#: src/window.py:75
+#: src/window.py:125
+msgid "Could not load cursor themes"
+msgstr ""
+
+#: src/window.py:135
 msgid "Install cursor themes in one of these folders:"
 msgstr ""
 
-#: src/window.py:76
-msgid "Themes in ~/.icons need permission. See the main menu."
+#: src/window.py:137
+msgid "Themes in ~/.icons need permission. See Preferences"
 msgstr ""
 
-#: src/window.ui:25
-msgid "Search"
+#: src/window.py:175
+#, python-brace-format
+msgid "{count} cursor theme"
+msgid_plural "{count} cursor themes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/window.py:180
+#, python-brace-format
+msgid "{shown} of {total} cursor theme"
+msgid_plural "{shown} of {total} cursor themes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/window.py:188
+msgid "No Favorites"
 msgstr ""
 
-#: src/window.ui:46
-msgid "Search themes"
+#: src/window.py:189
+msgid "Turn off Favorites to add themes"
 msgstr ""
 
-#: src/window.ui:76
-msgid "No Cursor Themes"
+#: src/window.py:192 src/window.py:196 src/window.ui:197
+msgid "No Results"
 msgstr ""
 
-#: src/window.ui:87
-msgid "No Results Found"
+#: src/window.py:193
+msgid "Try a different search or turn off Favorites"
 msgstr ""
 
-#: src/window.ui:88
+#: src/window.py:197 src/window.ui:198
 msgid "Try a different search"
 msgstr ""
 
-#: src/window.ui:111
+#: src/window.py:233
+msgid "Could not save favorites"
+msgstr ""
+
+#: src/window.py:249
+#, python-brace-format
+msgid "{theme} · {size} px"
+msgstr ""
+
+#: src/window.py:250
+#, python-brace-format
+msgid "Current Cursor Theme: {theme}, {size} px"
+msgstr ""
+
+#: src/window.py:255
+#, python-brace-format
+msgid "Current Cursor Theme: {theme}"
+msgstr ""
+
+#: src/window.py:257
+msgid "Unknown"
+msgstr ""
+
+#: src/window.py:258 src/window.py:274
+msgid "Current cursor theme not detected"
+msgstr ""
+
+#: src/window.py:278
+#, python-brace-format
+msgid "Current theme \"{theme}\" is not installed"
+msgstr ""
+
+#: src/window.py:291
+msgid "Current theme not found in the gallery"
+msgstr ""
+
+#: src/window.ui:37 src/window.ui:39
+msgid "Favorites"
+msgstr ""
+
+#: src/window.ui:45 src/window.ui:47
+msgid "Current Cursor Theme"
+msgstr ""
+
+#: src/window.ui:63
+msgid "Current Theme"
+msgstr ""
+
+#: src/window.ui:97
+msgid "Search cursor themes…"
+msgstr ""
+
+#: src/window.ui:104 src/window.ui:106 src/window.ui:121
+msgid "Search Syntax"
+msgstr ""
+
+#: src/window.ui:130
+msgid "Exclude with !term"
+msgstr ""
+
+#: src/window.ui:138
+msgid "Use /pattern/ for regular expressions"
+msgstr ""
+
+#: src/window.ui:146
+msgid "A leading - is literal, for example -White"
+msgstr ""
+
+#: src/window.ui:186
+msgid "No Cursor Themes"
+msgstr ""
+
+#: src/window.ui:201
+msgid "Turn Off Favorites"
+msgstr ""
+
+#: src/window.ui:246
 msgid "Cursor themes"
+msgstr ""
+
+#: src/window.ui:281
+msgid "_Preferences"
+msgstr ""
+
+#: src/window.ui:285
+msgid "_Keyboard Shortcuts"
+msgstr ""
+
+#: src/window.ui:289
+msgid "_About Cursors"
 msgstr ""

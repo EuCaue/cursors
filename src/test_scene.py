@@ -208,7 +208,7 @@ class TestScene(Gtk.Box):
             for c, name in enumerate(names):
                 if name is None:
                     inner = Gtk.Label(
-                        label=_("Hover over edges and corners"),
+                        label=_("Hover over the edges and corners"),
                         wrap=True,
                         justify=Gtk.Justification.CENTER,
                         hexpand=True,

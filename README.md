@@ -32,7 +32,7 @@ Open **Preferences** (`Ctrl+,`) to choose the apply method, then apply a theme f
 
 Methods: **Automatic**, **Custom command** and **Custom script**. Automatic maps the detected desktop to gsettings (GNOME, Cinnamon, MATE), KDE Plasma, Xfce or Hyprland. Sway and desktops without a mapping need a custom command or script.
 
-Commands support the `{theme}` and `{size}` placeholders and receive `CURSORS_THEME` and `CURSORS_SIZE` environment variables. Custom scripts also receive the theme name and size as arguments. Example custom command: `apply-cursor {theme} {size}`.
+Commands support the `{theme}` and `{size}` placeholders and receive `CURSORS_THEME` and `CURSORS_SIZE` environment variables. Custom scripts also receive the theme name and size as arguments. Example custom command: `my-cursor-theme {theme} {size}`.
 
 When Cursors runs as a Flatpak, applying a theme runs a command on the host and needs explicit permission:
 

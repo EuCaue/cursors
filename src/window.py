@@ -46,6 +46,7 @@ class CursorsWindow(Adw.ApplicationWindow):
     stack: Gtk.Stack = Gtk.Template.Child()
     empty_page: Adw.StatusPage = Gtk.Template.Child()
     no_results_page: Adw.StatusPage = Gtk.Template.Child()
+    disable_favorites_button: Gtk.Button = Gtk.Template.Child()
     grid: Gtk.GridView = Gtk.Template.Child()
     count_label: Gtk.Label = Gtk.Template.Child()
     current_button: Gtk.Button = Gtk.Template.Child()
@@ -56,6 +57,7 @@ class CursorsWindow(Adw.ApplicationWindow):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.by_id: dict[str, Theme] = {}
+        self._cards: dict[str, ThemeCard] = {}
         self._ready = False
         self._closing = False
         self._query = compile_query("")
@@ -86,6 +88,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self.search_entry.connect("search-changed", self._on_search_changed)
         self.current_button.connect("clicked", self._on_current_clicked)
         self.favorites_button.connect("toggled", self._on_favorites_toggled)
+        self.disable_favorites_button.connect("clicked", self._on_disable_favorites)
         self.nav_view.connect("notify::visible-page", self._on_page_changed)
         self.connect("close-request", self._on_close_request)
 
@@ -173,22 +176,29 @@ class CursorsWindow(Adw.ApplicationWindow):
                 count=total
             )
         else:
-            label = _("{shown} of {total} cursor themes").format(shown=shown, total=total)
+            label = ngettext(
+                "{shown} of {total} cursor theme", "{shown} of {total} cursor themes", total
+            ).format(shown=shown, total=total)
         self.count_label.set_label(label)
         if total == 0:
             self.stack.set_visible_child_name("empty")
         elif shown == 0:
-            if self._favorites_only and not self.search_entry.get_text():
+            self.disable_favorites_button.set_visible(self._favorites_only)
+            if self._favorites_only and not self.search_entry.get_text().strip():
                 title = _("No Favorites")
-                description = _("Add themes to favorites to find them here")
+                description = _("Turn off Favorites to add themes")
+                icon = "non-starred-symbolic"
             elif self._favorites_only:
                 title = _("No Results")
                 description = _("Try a different search or turn off Favorites")
+                icon = "edit-find-symbolic"
             else:
                 title = _("No Results")
                 description = _("Try a different search")
+                icon = "edit-find-symbolic"
             self.no_results_page.set_title(title)
             self.no_results_page.set_description(description)
+            self.no_results_page.set_property("icon-name", icon)
             self.stack.set_visible_child_name("no-results")
         else:
             self.stack.set_visible_child_name("grid")
@@ -202,11 +212,15 @@ class CursorsWindow(Adw.ApplicationWindow):
     def _on_search_changed(self, *_args) -> None:
         self._query = compile_query(self.search_entry.get_text())
         self._filter.changed(Gtk.FilterChange.DIFFERENT)
+        self._update_stack()
 
     def _on_favorites_toggled(self, button: Gtk.ToggleButton) -> None:
         self._favorites_only = button.get_active()
         self._filter.changed(Gtk.FilterChange.DIFFERENT)
         self._update_stack()
+
+    def _on_disable_favorites(self, *_args) -> None:
+        self.favorites_button.set_active(False)
 
     def _set_favorite(self, theme_id: str, favorite: bool) -> None:
         if favorite:
@@ -217,7 +231,12 @@ class CursorsWindow(Adw.ApplicationWindow):
             save_favorites(self._favorites)
         except OSError:
             self.show_toast(_("Could not save favorites"))
-        self._filter.changed(Gtk.FilterChange.DIFFERENT)
+        theme = self.by_id.get(theme_id)
+        card = self._cards.get(theme_id)
+        if theme is not None and card is not None:
+            card.set_theme(theme, favorite)
+        if self._favorites_only:
+            self._filter.changed(Gtk.FilterChange.DIFFERENT)
         self._update_stack()
 
     def show_toast(self, message: str) -> None:
@@ -289,13 +308,18 @@ class CursorsWindow(Adw.ApplicationWindow):
         card.name.set_label(item.theme.name)
         card.name.set_tooltip_text(item.theme.name)
         card.set_theme(item.theme, item.theme.id in self._favorites)
+        self._cards[item.theme.id] = card
         list_item.set_accessible_label(item.theme.name)
         card.show_samples([])
         self._pool.submit(self._load_samples, list_item, item)
 
     def _unbind_card(self, _factory, list_item: Gtk.ListItem) -> None:
-        _item(list_item).bound = False
-        _card(list_item).show_samples([])
+        item = _item(list_item)
+        card = _card(list_item)
+        item.bound = False
+        if self._cards.get(item.theme.id) is card:
+            del self._cards[item.theme.id]
+        card.show_samples([])
 
     def _load_samples(self, list_item: Gtk.ListItem, item: ThemeItem) -> None:
         if self._closing or not item.bound:
@@ -380,6 +404,8 @@ class ThemeCard(Gtk.Overlay):
             icon_name="non-starred-symbolic",
             valign=Gtk.Align.START,
             halign=Gtk.Align.END,
+            margin_top=6,
+            margin_end=6,
             tooltip_text=_("Add to Favorites"),
         )
         self.favorite_button.add_css_class("flat")
