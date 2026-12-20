@@ -14,10 +14,14 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from .apply_theme import (
     MODES,
     ApplySettings,
+    command_preview,
     default_settings_path,
     load_settings,
     save_settings,
 )
+from .themes import home_icons_hidden
+
+OVERRIDE_COMMAND = "flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.cursors"
 
 
 class ApplyPreferencesDialog(Adw.PreferencesDialog):
@@ -25,18 +29,12 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         super().__init__()
         self.set_title(_("Preferences"))
         self.set_content_width(620)
-        self.set_content_height(480)
+        self.set_content_height(580)
         self._settings_path = settings_path or default_settings_path()
         self._settings = load_settings(self._settings_path)
 
         labels = [
             _("Automatic"),
-            _("GNOME"),
-            _("Cinnamon"),
-            _("MATE"),
-            _("KDE Plasma"),
-            _("Xfce"),
-            _("Hyprland"),
             _("Custom command"),
             _("Custom script"),
         ]
@@ -44,7 +42,8 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         page = Adw.PreferencesPage()
         self._mode_group = Adw.PreferencesGroup(title=_("Applying Cursor Themes"))
         self._mode_row = Adw.ComboRow(
-            title=_("Method"),
+            title=_("_Method"),
+            use_underline=True,
             model=Gtk.StringList.new(labels),
         )
         self._mode_row.set_selected(MODES.index(self._settings.mode))
@@ -52,15 +51,41 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._mode_group.add(self._mode_row)
         page.add(self._mode_group)
 
-        self._command_description = _(
-            "Use {theme} and {size} placeholders. The command runs in a shell."
+        self._command_example = (
+            'zsh -ic \'set-cursor-theme "$CURSORS_THEME"; set-cursor-size "$CURSORS_SIZE"\''
         )
+        self._command_description = (
+            _(
+                "Use {theme} and {size} placeholders, or CURSORS_THEME and "
+                "CURSORS_SIZE variables. Example: "
+            )
+            + self._command_example
+        )
+        self._preview_group = Adw.PreferencesGroup(
+            title=_("Current Command"),
+            description=_(
+                "Raw command templates shown; {theme} and {size} placeholders are "
+                "filled when applied."
+            ),
+        )
+        self._preview_row = Adw.ActionRow(
+            title=_("_Command"),
+            use_underline=True,
+            subtitle_selectable=True,
+            use_markup=False,
+        )
+        if hasattr(self._preview_row, "set_subtitle_lines"):
+            self._preview_row.set_subtitle_lines(4)
+        self._preview_group.add(self._preview_row)
+        page.add(self._preview_group)
+
         self._command_group = Adw.PreferencesGroup(
             title=_("Custom Command"),
             description=self._command_description,
         )
         self._command_row = Adw.EntryRow(
-            title=_("Command"),
+            title=_("_Command"),
+            use_underline=True,
             show_apply_button=True,
         )
         self._command_row.set_text(self._settings.command)
@@ -76,7 +101,8 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
             description=self._script_description,
         )
         self._script_row = Adw.EntryRow(
-            title=_("Script Path"),
+            title=_("_Script Path"),
+            use_underline=True,
             show_apply_button=True,
         )
         self._script_row.set_text(self._settings.script)
@@ -85,12 +111,30 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._script_row.connect("notify::has-focus", self._on_focus_changed)
         self._script_group.add(self._script_row)
         self._browse_row = Adw.ButtonRow(
-            title=_("Select Script…"),
+            title=_("_Select Script…"),
+            use_underline=True,
             end_icon_name="document-open-symbolic",
         )
         self._browse_row.connect("activated", self._on_browse)
         self._script_group.add(self._browse_row)
         page.add(self._script_group)
+
+        if home_icons_hidden():
+            home_icons_group = Adw.PreferencesGroup(
+                title=_("Themes in ~/.icons"),
+                description=_(
+                    "Cursors can't read this folder yet. Copy the command, run it in a "
+                    "terminal, then restart Cursors."
+                ),
+            )
+            copy_row = Adw.ButtonRow(
+                title=_("_Copy Command"),
+                use_underline=True,
+                start_icon_name="edit-copy-symbolic",
+            )
+            copy_row.connect("activated", self._on_copy_command)
+            home_icons_group.add(copy_row)
+            page.add(home_icons_group)
 
         self.add(page)
         self._update_visibility()
@@ -101,6 +145,18 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         if 0 <= index < len(MODES):
             return MODES[index]
         return self._settings.mode
+
+    def _selected_settings(self) -> ApplySettings:
+        return ApplySettings(
+            self._selected_mode(),
+            self._command_row.get_text(),
+            self._script_row.get_text(),
+        )
+
+    def _update_preview(self) -> None:
+        self._preview_row.set_subtitle(
+            command_preview(self._selected_settings(), os.environ.get("XDG_CURRENT_DESKTOP", ""))
+        )
 
     def _on_mode_changed(self, *_args) -> None:
         index = self._mode_row.get_selected()
@@ -120,7 +176,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         try:
             save_settings(self._settings, self._settings_path)
         except OSError:
-            pass
+            self.add_toast(Adw.Toast.new(_("Could not save preferences")))
 
     def _save_fields(self, *_args) -> None:
         self._save(self._selected_mode())
@@ -151,11 +207,19 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         mode = self._selected_mode()
         self._command_group.set_visible(mode == "command")
         self._script_group.set_visible(mode == "script")
+        self._update_preview()
+
+    def _on_copy_command(self, *_args) -> None:
+        self.get_clipboard().set(OVERRIDE_COMMAND)
+        self.add_toast(Adw.Toast.new(_("Command copied")))
 
     def _validate(self, *_args) -> None:
+        self._update_preview()
         mode = self._selected_mode()
         if mode == "command" and not self._command_row.get_text().strip():
-            self._command_group.set_description(_("Enter a command using {theme} and {size}."))
+            self._command_group.set_description(
+                _("Enter a command. Example: ") + self._command_example
+            )
         else:
             self._command_group.set_description(self._command_description)
         if mode == "script":

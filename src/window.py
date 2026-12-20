@@ -5,6 +5,7 @@ import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
@@ -43,6 +44,7 @@ class CursorsWindow(Adw.ApplicationWindow):
     stack: Gtk.Stack = Gtk.Template.Child()
     empty_page: Adw.StatusPage = Gtk.Template.Child()
     grid: Gtk.GridView = Gtk.Template.Child()
+    count_label: Gtk.Label = Gtk.Template.Child()
     current_button: Gtk.Button = Gtk.Template.Child()
     current_label: Gtk.Label = Gtk.Template.Child()
     toast_overlay: Adw.ToastOverlay = Gtk.Template.Child()
@@ -122,7 +124,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self.empty_page.set_description(
             "\n".join([_("Install cursor themes in one of these folders:"), *map(str, dirs)])
             + (
-                "\n\n" + _("Themes in ~/.icons need permission. See the main menu.")
+                "\n\n" + _("Themes in ~/.icons need permission. See Preferences.")
                 if home_icons_hidden()
                 else ""
             )
@@ -157,6 +159,15 @@ class CursorsWindow(Adw.ApplicationWindow):
     def _update_stack(self) -> None:
         if not self._ready:
             return
+        total = self._store.get_n_items()
+        shown = self._filtered.get_n_items()
+        if shown == total:
+            label = ngettext("{count} cursor theme", "{count} cursor themes", total).format(
+                count=total
+            )
+        else:
+            label = _("Showing {shown} of {total} cursor themes").format(shown=shown, total=total)
+        self.count_label.set_label(label)
         if self._store.get_n_items() == 0:
             self.stack.set_visible_child_name("empty")
         elif self._filtered.get_n_items() == 0:

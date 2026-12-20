@@ -133,24 +133,20 @@ def _is_subsequence(term: str, field: str) -> bool:
 def compile_query(query: str) -> Query:
     terms = []
     for token in query.split():
-        if token in ("-", "!"):
+        if token == "!":
             continue
-        negate = len(token) > 1 and token[0] in ("-", "!")
+        negate = len(token) > 1 and token[0] == "!"
         if negate:
             token = token[1:]
         pattern = None
         if len(token) >= 2 and token.startswith("/") and token.endswith("/"):
-            text = source = token[1:-1]
-        elif any(c in ".*+?[](){}|^$\\" for c in token):
-            text = source = token
-        else:
-            text = token
-            source = None
-        if source is not None:
+            text = token[1:-1]
             try:
-                pattern = re.compile(source, re.IGNORECASE)
+                pattern = re.compile(text, re.IGNORECASE)
             except re.error:
                 pattern = None
+        else:
+            text = token
         terms.append(SearchTerm(text, negate, pattern))
     return tuple(terms)
 
