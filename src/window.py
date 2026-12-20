@@ -44,7 +44,7 @@ class CursorsWindow(Adw.ApplicationWindow):
     empty_page: Adw.StatusPage = Gtk.Template.Child()
     grid: Gtk.GridView = Gtk.Template.Child()
     current_button: Gtk.Button = Gtk.Template.Child()
-    current_content: Adw.ButtonContent = Gtk.Template.Child()
+    current_label: Gtk.Label = Gtk.Template.Child()
     toast_overlay: Adw.ToastOverlay = Gtk.Template.Child()
 
     def __init__(self, **kwargs):
@@ -189,7 +189,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         else:
             label = _("Unknown")
             tooltip = _("Current cursor theme could not be detected")
-        self.current_content.set_label(label)
+        self.current_label.set_label(label)
         self.current_button.set_tooltip_text(tooltip)
         self.current_button.update_property([Gtk.AccessibleProperty.LABEL], [tooltip])
         self.current_button.set_sensitive(True)

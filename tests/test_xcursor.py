@@ -139,3 +139,16 @@ def test_to_texture_resamples_to_scaled_size():
     texture = to_texture(frame, 48)
     assert (texture.get_width(), texture.get_height()) == (48, 24)
     assert texture.get_format() == Gdk.MemoryFormat.R8G8B8A8_PREMULTIPLIED
+
+
+def test_scaled_falls_back_for_broken_tiny_nominal_size():
+    frame = Frame(1, 48, 48, 0, 0, 0, bytes(48 * 48 * 4))
+    assert scaled(frame, 32) == (32, 32, 0, 0)
+
+
+def test_to_texture_scales_when_native_dimensions_exceed_selected_size():
+    from cursors.xcursor import to_texture
+
+    frame = Frame(1, 48, 48, 0, 0, 0, bytes(48 * 48 * 4))
+    texture = to_texture(frame, 32)
+    assert (texture.get_width(), texture.get_height()) == (32, 32)

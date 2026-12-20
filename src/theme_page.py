@@ -42,7 +42,7 @@ class ThemePage(Adw.NavigationPage):
         # (cell, path, note); path None means missing
         self._cells: list[tuple[CursorCell, Path | None, str | None]] = []
 
-        self._sizes = theme_sizes(theme, by_id)
+        self._sizes = [s for s in theme_sizes(theme, by_id) if s >= MIN_SIZE]
         self._build_size_picker()
         self.apply_button.connect("clicked", self._on_apply_clicked)
 
