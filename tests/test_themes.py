@@ -50,6 +50,42 @@ def test_folder_without_cursors_is_not_a_theme(tmp_path):
     assert find_themes([tmp_path, tmp_path / "missing"]) == []
 
 
+def test_find_themes_cache_reuses_index_and_invalidates(tmp_path):
+    import os
+
+    import cursors.themes as themes_mod
+
+    cache = tmp_path / "cache.json"
+    make_theme(tmp_path, "a", {"default": None}, "[Icon Theme]\nName=Alpha\n")
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Alpha"]
+    assert cache.exists()
+
+    original = themes_mod._read_index_file
+
+    def fail(*_args):
+        raise AssertionError("cache was not used")
+
+    themes_mod._read_index_file = fail
+    try:
+        assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Alpha"]
+    finally:
+        themes_mod._read_index_file = original
+
+    index = tmp_path / "a" / "index.theme"
+    index.write_text("[Icon Theme]\nName=Beta\n")
+    st = index.stat()
+    os.utime(index, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000_000))
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Beta"]
+
+
+def test_find_themes_ignores_corrupt_cache(tmp_path):
+    cache = tmp_path / "cache.json"
+    cache.write_text("{bad")
+    make_theme(tmp_path, "a", {"default": None}, "[Icon Theme]\nName=Alpha\n")
+    assert [t.name for t in find_themes([tmp_path], cache_path=cache)] == ["Alpha"]
+    assert cache.read_text().startswith("{")
+
+
 def test_resolve_alias(tmp_path):
     make_theme(tmp_path, "t", {"hand2": None}, None)
     b = by_id(tmp_path)

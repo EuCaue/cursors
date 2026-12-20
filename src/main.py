@@ -23,6 +23,7 @@ class CursorsApplication(Adw.Application):
         for name, callback in (
             ("quit", lambda *_: self.quit()),
             ("shortcuts", self._on_shortcuts),
+            ("welcome", self._on_welcome),
             ("about", self._on_about),
             ("preferences", self._on_preferences),
         ):
@@ -68,6 +69,12 @@ class CursorsApplication(Adw.Application):
         dialog = ApplyPreferencesDialog()
         self._preferences_dialog = dialog
         dialog.present(self.props.active_window)
+
+    def _on_welcome(self, *_args) -> None:
+        win = self.props.active_window
+        start = getattr(win, "start_welcome_tour", None)
+        if callable(start):
+            start()
 
     def do_activate(self):
         win = self.props.active_window or CursorsWindow(application=self)

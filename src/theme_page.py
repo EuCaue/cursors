@@ -63,17 +63,16 @@ class ThemePage(Adw.NavigationPage):
         self._update_favorite_button()
         copy_name = Gio.SimpleAction.new("copy-name", None)
         copy_name.connect("activate", lambda *_args: self._copy_name())
-        copy_id = Gio.SimpleAction.new("copy-id", None)
-        copy_id.connect("activate", lambda *_args: self._copy_id())
         actions = Gio.SimpleActionGroup()
         actions.add_action(self._apply_action)
         actions.add_action(copy_name)
-        actions.add_action(copy_id)
         self.insert_action_group("theme", actions)
         menu = Gio.Menu()
         menu.append(_("Apply Cursor Theme"), "theme.apply")
         menu.append(_("Copy Theme Name"), "theme.copy-name")
-        menu.append(_("Copy Theme ID"), "theme.copy-id")
+        app_section = Gio.Menu()
+        app_section.append(_("_Preferences"), "app.preferences")
+        menu.append_section(None, app_section)
         self.theme_menu_button.set_menu_model(menu)
 
         for title, names in SECTIONS:
@@ -176,10 +175,6 @@ class ThemePage(Adw.NavigationPage):
     def _copy_name(self) -> None:
         self.get_clipboard().set(self.theme.name)
         self._show_toast(_("Theme name copied"))
-
-    def _copy_id(self) -> None:
-        self.get_clipboard().set(self.theme.id)
-        self._show_toast(_("Theme ID copied"))
 
     def set_size(self, size: int) -> None:
         self._adjustment.set_value(size)

@@ -32,19 +32,23 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
     def __init__(self, settings_path: Path | None = None):
         super().__init__()
         self.set_title(_("Preferences"))
-        self.set_content_width(620)
-        self.set_content_height(580)
+        self.set_content_width(640)
+        self.set_content_height(640)
         self._settings_path = settings_path or default_settings_path()
         self._settings = load_settings(self._settings_path)
+        self._is_flatpak = Path("/.flatpak-info").exists()
 
+        page = Adw.PreferencesPage()
+
+        self._mode_group = Adw.PreferencesGroup(
+            title=_("Applying Cursor Themes"),
+            description=_("Choose how Cursors applies a theme"),
+        )
         labels = [
             _("Automatic"),
             _("Custom command"),
             _("Custom script"),
         ]
-
-        page = Adw.PreferencesPage()
-        self._mode_group = Adw.PreferencesGroup(title=_("Applying Cursor Themes"))
         self._mode_row = Adw.ComboRow(
             title=_("_Method"),
             use_underline=True,
@@ -59,21 +63,6 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._command_description = _("Use {{theme}} and {{size}}. Example: {command}").format(
             command=self._command_example
         )
-        self._preview_group = Adw.PreferencesGroup(
-            title=_("Current Command"),
-            description=_("Placeholders are filled when applied"),
-        )
-        self._preview_row = Adw.ActionRow(
-            title=_("_Command"),
-            use_underline=True,
-            subtitle_selectable=True,
-            use_markup=False,
-        )
-        if hasattr(self._preview_row, "set_subtitle_lines"):
-            self._preview_row.set_subtitle_lines(4)
-        self._preview_group.add(self._preview_row)
-        page.add(self._preview_group)
-
         self._command_group = Adw.PreferencesGroup(
             title=_("Custom Command"),
             description=self._command_description,
@@ -90,13 +79,15 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._command_group.add(self._command_row)
         page.add(self._command_group)
 
-        self._script_description = _("Theme name and size are passed as arguments")
+        self._script_description = _(
+            "Runs an executable script with the theme ID and cursor size as arguments"
+        )
         self._script_group = Adw.PreferencesGroup(
             title=_("Custom Script"),
             description=self._script_description,
         )
         self._script_row = Adw.EntryRow(
-            title=_("_Script path"),
+            title=_("_Script Path"),
             use_underline=True,
             show_apply_button=True,
         )
@@ -108,11 +99,28 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._browse_row = Adw.ButtonRow(
             title=_("_Select Script…"),
             use_underline=True,
-            end_icon_name="document-open-symbolic",
+            start_icon_name="document-open-symbolic",
         )
         self._browse_row.connect("activated", self._on_browse)
         self._script_group.add(self._browse_row)
+        self._script_guide_row = self._script_guide()
+        self._script_group.add(self._script_guide_row)
         page.add(self._script_group)
+
+        self._preview_group = Adw.PreferencesGroup(
+            title=_("Current Command"),
+            description=_("Filled in when you apply a theme"),
+        )
+        self._preview_row = Adw.ActionRow(
+            title=_("_Command"),
+            use_underline=True,
+            subtitle_selectable=True,
+            use_markup=False,
+        )
+        if hasattr(self._preview_row, "set_subtitle_lines"):
+            self._preview_row.set_subtitle_lines(4)
+        self._preview_group.add(self._preview_row)
+        page.add(self._preview_group)
 
         if flatpak_host_permission_missing():
             host_permission_group = Adw.PreferencesGroup(
@@ -149,6 +157,36 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self.add(page)
         self._update_visibility()
         self._validate()
+
+    def _script_guide(self) -> Adw.ExpanderRow:
+        guide = Adw.ExpanderRow(
+            title=_("Script Guide"),
+            subtitle=_("Arguments, environment and examples"),
+        )
+        arguments = Adw.ActionRow(
+            title=_("Arguments"),
+            subtitle=_("Theme ID ($1) and cursor size ($2)"),
+        )
+        environment = Adw.ActionRow(
+            title=_("Environment"),
+            subtitle="CURSORS_THEME, CURSORS_SIZE",
+            subtitle_selectable=True,
+        )
+        example = Adw.ActionRow(
+            title=_("Example"),
+            subtitle="/path/to/script my-cursor-theme 24",
+            subtitle_selectable=True,
+        )
+        guide.add_row(arguments)
+        guide.add_row(environment)
+        guide.add_row(example)
+        if self._is_flatpak:
+            host_path = Adw.ActionRow(
+                title=_("Flatpak Path"),
+                subtitle=_("Use a path on the host"),
+            )
+            guide.add_row(host_path)
+        return guide
 
     def _selected_mode(self) -> str:
         index = self._mode_row.get_selected()
@@ -239,15 +277,18 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         if mode == "script":
             raw = self._script_row.get_text().strip()
             if not raw:
-                message = _("Choose an existing script file")
-            elif Path("/.flatpak-info").exists():
-                message = self._script_description
+                message = _(
+                    "Choose an executable script. It receives the theme ID and cursor size as "
+                    "arguments"
+                )
+            elif self._is_flatpak:
+                message = _("Runs the host script with the theme ID and cursor size as arguments")
             else:
                 path = Path(raw).expanduser()
                 if not path.is_file():
-                    message = _("Choose an existing script file")
+                    message = _("Script not found: {path}").format(path=path)
                 elif not os.access(path, os.X_OK):
-                    message = _("Choose an executable script")
+                    message = _("Script is not executable. Make it executable with chmod +x")
                 else:
                     message = self._script_description
             self._script_group.set_description(message)
