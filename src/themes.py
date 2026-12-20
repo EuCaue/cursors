@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +18,16 @@ class Theme:
     name: str
     cursors_dir: Path
     inherits: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class SearchTerm:
+    text: str
+    negate: bool
+    pattern: re.Pattern[str] | None
+
+
+Query = tuple[SearchTerm, ...]
 
 
 @dataclass(frozen=True)
@@ -118,11 +130,54 @@ def _is_subsequence(term: str, field: str) -> bool:
     return all(c in chars for c in term)
 
 
+def compile_query(query: str) -> Query:
+    terms = []
+    for token in query.split():
+        if token in ("-", "!"):
+            continue
+        negate = len(token) > 1 and token[0] in ("-", "!")
+        if negate:
+            token = token[1:]
+        pattern = None
+        if len(token) >= 2 and token.startswith("/") and token.endswith("/"):
+            text = source = token[1:-1]
+        elif any(c in ".*+?[](){}|^$\\" for c in token):
+            text = source = token
+        else:
+            text = token
+            source = None
+        if source is not None:
+            try:
+                pattern = re.compile(source, re.IGNORECASE)
+            except re.error:
+                pattern = None
+        terms.append(SearchTerm(text, negate, pattern))
+    return tuple(terms)
+
+
+def matches_query(query: Query, theme: Theme) -> bool:
+    fields = (theme.name, theme.id)
+    folded = tuple(field.casefold() for field in fields)
+    for term in query:
+        if term.pattern is not None:
+            matched = any(term.pattern.search(field) for field in fields)
+        else:
+            matched = any(_is_subsequence(term.text.casefold(), field) for field in folded)
+        if matched == term.negate:
+            return False
+    return True
+
+
 def matches_theme(query: str, theme: Theme) -> bool:
-    fields = (theme.name.casefold(), theme.id.casefold())
-    return all(
-        any(_is_subsequence(term, field) for field in fields) for term in query.casefold().split()
-    )
+    return matches_query(compile_query(query), theme)
+
+
+def find_theme(themes: Iterable[Theme], identifier: str) -> Theme | None:
+    target = identifier.casefold()
+    for theme in themes:
+        if theme.id.casefold() == target or theme.name.casefold() == target:
+            return theme
+    return None
 
 
 def _real(path: Path) -> Path | None:
