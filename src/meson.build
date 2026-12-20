@@ -29,9 +29,12 @@ configure_file(
 install_data(
     [
         '__init__.py',
+        'apply_theme.py',
+        'current_theme.py',
         'cursor_cell.py',
         'main.py',
         'names.py',
+        'preferences.py',
         'test_scene.py',
         'theme_page.py',
         'themes.py',
