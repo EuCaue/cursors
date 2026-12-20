@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 00:57-0300\n"
+"POT-Creation-Date: 2026-12-20 02:37-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -133,35 +133,39 @@ msgid ""
 "pointer."
 msgstr ""
 
-#: src/apply_theme.py:115 src/apply_theme.py:143
+#: src/apply_theme.py:142 src/apply_theme.py:170
 msgid ""
 "No automatic command for this desktop; choose Custom command or Custom script"
 msgstr ""
 
-#: src/apply_theme.py:119
+#: src/apply_theme.py:146
 msgid "No command configured"
 msgstr ""
 
-#: src/apply_theme.py:122
+#: src/apply_theme.py:149
 msgid "No script configured"
 msgstr ""
 
-#: src/apply_theme.py:149
+#: src/apply_theme.py:176
 msgid "Enter a command"
 msgstr ""
 
-#: src/apply_theme.py:154
+#: src/apply_theme.py:181
 msgid "Choose a script"
 msgstr ""
 
-#: src/apply_theme.py:165
+#: src/apply_theme.py:192
 #, python-brace-format
 msgid "Script not found: {path}"
 msgstr ""
 
-#: src/apply_theme.py:167
+#: src/apply_theme.py:194
 #, python-brace-format
 msgid "Script is not executable: {path}"
+msgstr ""
+
+#: src/apply_theme.py:215
+msgid "Host commands need permission in the Flatpak. See Preferences"
 msgstr ""
 
 #: src/cursor_cell.py:15 src/test_scene.py:49
@@ -374,101 +378,116 @@ msgstr ""
 msgid "Zoom Out"
 msgstr ""
 
-#: src/preferences.py:30 src/shortcuts-dialog.ui:28
+#: src/preferences.py:34 src/shortcuts-dialog.ui:28
 msgid "Preferences"
 msgstr ""
 
-#: src/preferences.py:37
+#: src/preferences.py:41
 msgid "Automatic"
 msgstr ""
 
-#: src/preferences.py:38
+#: src/preferences.py:42
 msgid "Custom command"
 msgstr ""
 
-#: src/preferences.py:39
+#: src/preferences.py:43
 msgid "Custom script"
 msgstr ""
 
-#: src/preferences.py:43
+#: src/preferences.py:47
 msgid "Applying Cursor Themes"
 msgstr ""
 
-#: src/preferences.py:45
+#: src/preferences.py:49
 msgid "_Method"
 msgstr ""
 
-#: src/preferences.py:55
+#: src/preferences.py:59
 #, python-brace-format
 msgid "Use {{theme}} and {{size}}. Example: {command}"
 msgstr ""
 
-#: src/preferences.py:59
+#: src/preferences.py:63
 msgid "Current Command"
 msgstr ""
 
-#: src/preferences.py:60
+#: src/preferences.py:64
 msgid "Placeholders are filled when applied"
 msgstr ""
 
-#: src/preferences.py:63 src/preferences.py:78
+#: src/preferences.py:67 src/preferences.py:82
 msgid "_Command"
 msgstr ""
 
-#: src/preferences.py:74
+#: src/preferences.py:78
 msgid "Custom Command"
 msgstr ""
 
-#: src/preferences.py:89
+#: src/preferences.py:93
 msgid "Theme name and size are passed as arguments"
 msgstr ""
 
-#: src/preferences.py:91
+#: src/preferences.py:95
 msgid "Custom Script"
 msgstr ""
 
-#: src/preferences.py:95
+#: src/preferences.py:99
 msgid "_Script path"
 msgstr ""
 
-#: src/preferences.py:105
+#: src/preferences.py:109
 msgid "_Select Script…"
 msgstr ""
 
-#: src/preferences.py:115
+#: src/preferences.py:119
+msgid "Flatpak Permission"
+msgstr ""
+
+#: src/preferences.py:121
+msgid ""
+"Applying a theme runs a command on the host for Automatic, Custom command "
+"and Custom script. Copy the command, run it in a terminal, then restart "
+"Cursors. Grant it only if you trust Cursors and the command you configure."
+msgstr ""
+
+#: src/preferences.py:127
+msgid "_Copy Permission Command"
+msgstr ""
+
+#: src/preferences.py:137
 msgid "Themes in ~/.icons"
 msgstr ""
 
-#: src/preferences.py:116
+#: src/preferences.py:138
 msgid "Copy the command, run it in a terminal, then restart Cursors"
 msgstr ""
 
-#: src/preferences.py:119
+#: src/preferences.py:141
 msgid "_Copy Command"
 msgstr ""
 
-#: src/preferences.py:167
+#: src/preferences.py:189
 msgid "Could not save settings"
 msgstr ""
 
-#: src/preferences.py:177
+#: src/preferences.py:199
 msgid "Select Script"
 msgstr ""
 
-#: src/preferences.py:202
+#: src/preferences.py:224 src/preferences.py:228
 msgid "Command copied"
 msgstr ""
 
-#: src/preferences.py:209
+#: src/preferences.py:235
 #, python-brace-format
 msgid "Enter a command. Example: {command}"
 msgstr ""
 
-#: src/preferences.py:216 src/preferences.py:222
+#: src/preferences.py:242 src/preferences.py:248
 msgid "Choose an existing script file"
 msgstr ""
 
-#: src/preferences.py:224
+#: src/preferences.py:250
 msgid "Choose an executable script"
 msgstr ""
 

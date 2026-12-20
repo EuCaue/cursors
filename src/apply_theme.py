@@ -89,6 +89,33 @@ def save_settings(settings: ApplySettings, path: Path | None = None) -> Path:
     return target
 
 
+def flatpak_host_commands_allowed(flatpak_info: str) -> bool:
+    """Whether the sandbox described by /.flatpak-info can run host commands."""
+    in_section = False
+    for line in flatpak_info.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            if in_section:
+                break
+            in_section = line == "[Session Bus Policy]"
+        elif in_section and "=" in line:
+            key, _, value = line.partition("=")
+            if key.strip() in {"org.freedesktop.Flatpak", "org.freedesktop.Flatpak.*"} and (
+                value.strip() in {"talk", "own"}
+            ):
+                return True
+    return False
+
+
+def flatpak_host_permission_missing() -> bool:
+    """True inside a Flatpak that was not given access to org.freedesktop.Flatpak."""
+    try:
+        info = Path("/.flatpak-info").read_text(errors="replace")
+    except OSError:
+        return False
+    return not flatpak_host_commands_allowed(info)
+
+
 def auto_mode(desktop: str) -> str | None:
     value = desktop.lower()
     if any(name in value for name in ("gnome", "ubuntu", "unity")):
@@ -184,6 +211,8 @@ def run_apply(
         flatpak = Path("/.flatpak-info").exists()
     argv = build_argv(settings, theme, size, desktop, flatpak=flatpak)
     if flatpak:
+        if flatpak_host_permission_missing():
+            raise ValueError(_("Host commands need permission in the Flatpak. See Preferences"))
         argv = [
             "flatpak-spawn",
             "--host",

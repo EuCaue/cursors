@@ -40,9 +40,11 @@ When Cursors runs as a Flatpak, applying a theme runs a command on the host and 
 flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cursors
 ```
 
+Inside the Flatpak, **Preferences** shows **Flatpak Permission** with a **Copy Permission Command** row for this override when the permission is missing. Restart Cursors after running it.
+
 **Warning:** `--talk-name=org.freedesktop.Flatpak` lets the Flatpak run commands on your host, including the configured custom command or script. Grant it only if you trust Cursors and the command or script you configure.
 
-Without this permission, viewing and searching themes still work; applying reports an error.
+Without this permission, viewing and searching themes still work; applying reports an error with a pointer to **Preferences**.
 
 On Hyprland, the automatic command runs `hyprctl setcursor` and needs a Hyprcursor-compatible theme. Legacy XCursor themes need a custom command that sets `XCURSOR_THEME` and `XCURSOR_SIZE` and reloads Hyprland.
 
