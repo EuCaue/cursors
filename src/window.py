@@ -7,7 +7,17 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
-from .themes import Theme, find_themes, home_icons_hidden, matches_theme, sample_frames, search_dirs
+from .current_theme import CurrentCursor, detect_current_theme
+from .themes import (
+    Theme,
+    compile_query,
+    find_theme,
+    find_themes,
+    home_icons_hidden,
+    matches_query,
+    sample_frames,
+    search_dirs,
+)
 from .xcursor import to_texture
 
 SAMPLES = ["default", "pointer", "text", "progress", "grab"]
@@ -32,32 +42,40 @@ class CursorsWindow(Adw.ApplicationWindow):
     stack: Gtk.Stack = Gtk.Template.Child()
     empty_page: Adw.StatusPage = Gtk.Template.Child()
     grid: Gtk.GridView = Gtk.Template.Child()
+    current_button: Gtk.Button = Gtk.Template.Child()
+    current_content: Adw.ButtonContent = Gtk.Template.Child()
+    toast_overlay: Adw.ToastOverlay = Gtk.Template.Child()
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.by_id: dict[str, Theme] = {}
         self._ready = False
         self._closing = False
+        self._query = compile_query("")
+        self._current: CurrentCursor | None = None
+        self._current_theme: Theme | None = None
         self._pool = ThreadPoolExecutor(max_workers=2)
         self._store = Gio.ListStore(item_type=ThemeItem)
         self._filter = Gtk.CustomFilter.new(self._matches)
         self._filtered = Gtk.FilterListModel(model=self._store, filter=self._filter)
         self._filtered.connect("items-changed", lambda *_: self._update_stack())
+        self._selection = Gtk.SingleSelection(
+            model=self._filtered, autoselect=False, can_unselect=True
+        )
 
         factory = Gtk.SignalListItemFactory()
         factory.connect("setup", self._setup_card)
         factory.connect("bind", self._bind_card)
         factory.connect("unbind", self._unbind_card)
         self.grid.set_factory(factory)
-        self.grid.set_model(Gtk.NoSelection(model=self._filtered))
+        self.grid.set_model(self._selection)
         self.grid.connect("activate", self._on_activate)
 
         self.search_bar.connect_entry(self.search_entry)
         self.search_bar.set_key_capture_widget(self)
         self.search_bar.connect("notify::search-mode-enabled", self._on_search_mode_changed)
-        self.search_entry.connect(
-            "search-changed", lambda *_: self._filter.changed(Gtk.FilterChange.DIFFERENT)
-        )
+        self.search_entry.connect("search-changed", self._on_search_changed)
+        self.current_button.connect("clicked", self._on_current_clicked)
         self.nav_view.connect("notify::visible-page", self._on_page_changed)
         self.connect("close-request", self._on_close_request)
 
@@ -105,6 +123,15 @@ class CursorsWindow(Adw.ApplicationWindow):
             )
         )
         self._store.splice(0, 0, [ThemeItem(t) for t in themes])
+        try:
+            current = detect_current_theme()
+        except Exception:
+            current = None
+        self._current = current
+        self._current_theme = (
+            find_theme(themes, current.theme) if current is not None and current.theme else None
+        )
+        self._update_current_button()
         self._update_stack()
         return GLib.SOURCE_REMOVE
 
@@ -120,7 +147,68 @@ class CursorsWindow(Adw.ApplicationWindow):
 
     def _matches(self, item: GObject.Object) -> bool:
         assert isinstance(item, ThemeItem)
-        return matches_theme(self.search_entry.get_text(), item.theme)
+        return matches_query(self._query, item.theme)
+
+    def _on_search_changed(self, *_args) -> None:
+        self._query = compile_query(self.search_entry.get_text())
+        self._filter.changed(Gtk.FilterChange.DIFFERENT)
+
+    def show_toast(self, message: str) -> None:
+        self.toast_overlay.add_toast(Adw.Toast.new(message))
+
+    def _update_current_button(self) -> None:
+        current = self._current
+        if current is not None and current.theme:
+            if current.size:
+                label = f"{current.theme} · {current.size} px"
+                tooltip = _("Current Cursor Theme: {theme}, {size} px").format(
+                    theme=current.theme, size=current.size
+                )
+            else:
+                label = current.theme
+                tooltip = _("Current Cursor Theme: {theme}").format(theme=current.theme)
+        else:
+            label = _("Unknown")
+            tooltip = _("Current cursor theme could not be detected")
+        self.current_content.set_label(label)
+        self.current_button.set_tooltip_text(tooltip)
+        self.current_button.update_property([Gtk.AccessibleProperty.LABEL], [tooltip])
+        self.current_button.set_sensitive(True)
+
+    def _current_position(self, theme: Theme) -> int:
+        for index in range(self._filtered.get_n_items()):
+            item = self._filtered.get_item(index)
+            if isinstance(item, ThemeItem) and item.theme.id == theme.id:
+                return index
+        return -1
+
+    def _on_current_clicked(self, *_args) -> None:
+        current = self._current
+        if current is None or not current.theme:
+            self.show_toast(_("Current cursor theme could not be detected"))
+            return
+        if self._current_theme is None:
+            self.show_toast(
+                _('Current theme "{theme}" is not installed.').format(theme=current.theme)
+            )
+            return
+        if self.search_entry.get_text():
+            self.search_entry.set_text("")
+            self._query = compile_query("")
+            self._filter.changed(Gtk.FilterChange.DIFFERENT)
+        if self.nav_view.get_visible_page() is not self.themes_page:
+            self.nav_view.pop_to_tag("themes")
+        pos = self._current_position(self._current_theme)
+        if pos < 0:
+            self.show_toast(_("Could not find the current cursor theme in the gallery."))
+            return
+        self._selection.set_selected(pos)
+        self.grid.scroll_to(
+            pos,
+            Gtk.ListScrollFlags.FOCUS | Gtk.ListScrollFlags.SELECT,
+            None,
+        )
+        self.grid.grab_focus()
 
     def _setup_card(self, _factory, list_item: Gtk.ListItem) -> None:
         list_item.set_child(ThemeCard())
