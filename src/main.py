@@ -78,7 +78,7 @@ class CursorsApplication(Adw.Application):
     def _on_welcome(self, *_args) -> None:
         win = self.props.active_window
         if isinstance(win, CursorsWindow):
-            win.start_welcome_tour()
+            win.show_welcome()
 
     def do_activate(self):
         win = self.props.active_window or CursorsWindow(application=self)

@@ -278,7 +278,7 @@
   <menu id="primary_menu">
     <section>
       <item>
-        <attribute name="label" translatable="yes">_Show Welcome Tour</attribute>
+        <attribute name="label" translatable="yes">Show _Welcome</attribute>
         <attribute name="action">app.welcome</attribute>
       </item>
     </section>
