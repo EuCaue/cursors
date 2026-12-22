@@ -6,7 +6,7 @@
   <name>Cursors</name>
   <summary>View installed cursor themes</summary>
   <description>
-    <p>View every cursor of every installed cursor theme, with animations and the exact click point. Choose any size from 8 to 256 px to see how the theme scales.</p>
+    <p>View every cursor of every installed cursor theme, with animations and the exact click point. Choose any size from 8 to 256 px to see how the theme scales. Scalable themes for GNOME, KDE Plasma and Hyprland are labelled and drawn sharply at any size.</p>
     <p>A test area turns your real pointer into the theme's cursors, so you can try a theme without applying it.</p>
     <p>The gallery shows the number of visible themes and indicates the current configured cursor theme and size. Click the indicator to jump to and highlight that theme.</p>
     <p>Mark themes as favorites from theme cards or the theme page, then filter the gallery with Favorites. Favorites persist between runs. Copy a theme's name from the theme page. A first-run welcome explains search, favorites, the current theme button and theme cards; open it again from the main menu.</p>

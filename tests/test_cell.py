@@ -6,6 +6,8 @@ from gi.repository import Gtk
 from cursors.cursor_cell import accessible_label
 from cursors.xcursor import Frame
 
+needs_display = pytest.mark.skipif(not Gtk.init_check(), reason="needs a display")
+
 
 def test_accessible_label():
     f = Frame(32, 32, 32, 0, 0, 50, b"")
@@ -21,7 +23,7 @@ def test_cursor_for_non_native_size_with_hotspot_on_edge():
     assert cursor_for(frame, 8) is not None
 
 
-@pytest.mark.skipif(not Gtk.init_check(), reason="needs a display")
+@needs_display
 def test_vector_frame_has_no_scaled_tooltip():
     from cursors.cursor_cell import CursorCell
 
@@ -31,3 +33,15 @@ def test_vector_frame_has_no_scaled_tooltip():
     assert cell.get_tooltip_text() == "default · Scaled from 48 px"
     cell.set_frames([Frame(48, 48, 48, 0, 0, 0, pixels, vector=True)], 24)
     assert cell.get_tooltip_text() == "default"
+
+
+@needs_display
+def test_hotspot_dot_is_not_mirrored_in_right_to_left():
+    from cursors.cursor_cell import CursorCell
+
+    Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
+    try:
+        cell = CursorCell("Default", "default")
+        assert cell._dot.get_parent().get_direction() == Gtk.TextDirection.LTR
+    finally:
+        Gtk.Widget.set_default_direction(Gtk.TextDirection.LTR)
