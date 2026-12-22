@@ -158,16 +158,16 @@ flatpak run io.github.eucaue.cursors
 
 ### Natively
 
-Requirements: GTK 4.12+, LibAdwaita 1.8+, PyGObject and Python 3.11+.
+Requirements: GTK 4.12+, LibAdwaita 1.8+, librsvg, PyGObject, pycairo and Python 3.11+.
 
 ```sh
 # Fedora
-sudo dnf install gtk4-devel libadwaita-devel meson gettext desktop-file-utils python3-gobject
+sudo dnf install gtk4-devel libadwaita-devel meson gettext desktop-file-utils python3-gobject python3-cairo librsvg2
 ```
 
 ```sh
 # Ubuntu / Debian
-sudo apt install libgtk-4-dev libadwaita-1-dev meson gettext desktop-file-utils python3-gi gir1.2-adw-1
+sudo apt install libgtk-4-dev libadwaita-1-dev meson gettext desktop-file-utils python3-gi python3-gi-cairo gir1.2-adw-1 gir1.2-rsvg-2.0
 ```
 
 <details>

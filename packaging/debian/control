@@ -19,8 +19,10 @@ Architecture: all
 Depends: ${misc:Depends},
          python3,
          python3-gi,
+         python3-gi-cairo,
          gir1.2-gtk-4.0 (>= 4.12.0),
          gir1.2-adw-1 (>= 1.8.0),
+         gir1.2-rsvg-2.0,
          libadwaita-1-0 (>= 1.8.0)
 Description: View installed cursor themes
  See every cursor of every installed theme, at every size, with
