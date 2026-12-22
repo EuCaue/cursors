@@ -22,7 +22,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             ca-certificates git gcc meson ninja-build pkg-config gettext desktop-file-utils appstream \
             python3-dev libcairo2-dev gobject-introspection libgirepository-2.0-dev \
-            libgtk-4-dev libadwaita-1-dev gir1.2-gtk-4.0 gir1.2-adw-1
+            libgtk-4-dev libadwaita-1-dev gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-rsvg-2.0
 
       - &checkout
         name: Checkout

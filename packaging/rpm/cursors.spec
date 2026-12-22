@@ -17,8 +17,10 @@ BuildRequires:  python3-devel
 BuildRequires:  gtk4-devel >= 4.12.0
 BuildRequires:  libadwaita-devel >= 1.8.0
 Requires:       python3-gobject
+Requires:       python3-cairo
 Requires:       gtk4 >= 4.12.0
 Requires:       libadwaita >= 1.8.0
+Requires:       librsvg2
 
 %description
 See every cursor of every installed theme, at every size, with animations
