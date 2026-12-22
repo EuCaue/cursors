@@ -6,6 +6,7 @@ src/cursor_cell.py
 src/main.py
 src/names.py
 src/preferences.py
+src/scalable.py
 src/shortcuts-dialog.ui
 src/test_scene.py
 src/theme-page.ui

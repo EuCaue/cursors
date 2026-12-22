@@ -9,13 +9,16 @@ import zipfile
 import zlib
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, IntEnum
+from gettext import gettext as _
 from pathlib import Path
 from typing import Any, cast
 
 import gi
 from gi.repository import GLib
 
+from .names import ALIASES, SECTIONS
+from .themes import Theme, resolve
 from .xcursor import Frame
 
 try:
@@ -55,6 +58,12 @@ _BAD_THEME = (
 class Format(Enum):
     DESKTOP = "desktop"  # cursors_scalable: GNOME 51 and Plasma 6.2
     HYPRLAND = "hyprland"  # hyprcursors
+
+
+class Status(IntEnum):
+    BITMAP = 0
+    PARTLY = 1
+    SCALABLE = 2
 
 
 @dataclass(frozen=True)
@@ -255,3 +264,54 @@ def draw(frame: SvgFrame, size: int) -> Frame:
         bytes(surface.get_data()),
         vector=True,
     )
+
+
+def shape_names(path: Path, name: str) -> list[str]:
+    """Names the SVG version of the cursor file `path`, shown as `name`, may have."""
+    return list(dict.fromkeys([path.name, name, *ALIASES.get(name, []), path.resolve().name]))
+
+
+def theme_status(theme: Theme, by_id: dict[str, Theme], svgs: ThemeSvgs) -> dict[Format, Status]:
+    """How much of the theme's own cursors each format draws from vectors."""
+    own = []
+    for _title, names in SECTIONS:
+        for name in names:
+            hit = resolve(theme, name, by_id)
+            if hit is not None and hit.theme.id == theme.id:
+                own.append(shape_names(hit.path, name))
+    status = {}
+    for fmt in Format:
+        vector = [svgs.shape(fmt, names) is not None for names in own]
+        if not any(vector):
+            status[fmt] = Status.BITMAP
+        else:
+            status[fmt] = Status.SCALABLE if all(vector) else Status.PARTLY
+    return status
+
+
+def subtitle(status: dict[Format, Status]) -> str:
+    best = max(status.values(), default=Status.BITMAP)
+    if best is Status.SCALABLE:
+        return _("Scalable")
+    return _("Partly Scalable") if best is Status.PARTLY else ""
+
+
+def size_hint(status: dict[Format, Status], largest: int | None, home_icons: bool) -> str:
+    """What to expect at large sizes. GNOME does not look for SVGs in ~/.icons."""
+    best = max(status.values(), default=Status.BITMAP)
+    if best is Status.BITMAP:
+        if largest is None:
+            return ""
+        return _("Largest image: {size} px. Larger sizes are blurry").format(size=largest)
+    formats = {fmt for fmt, value in status.items() if value is best}
+    if formats == {Format.HYPRLAND}:
+        desktops = _("Hyprland")
+    elif formats == {Format.DESKTOP}:
+        desktops = _("Plasma 6.2 or later") if home_icons else _("GNOME 51 and Plasma 6.2 or later")
+    elif home_icons:
+        desktops = _("Plasma 6.2 or later and Hyprland")
+    else:
+        desktops = _("GNOME 51, Plasma 6.2 or later, and Hyprland")
+    if best is Status.SCALABLE:
+        return _("Sharp at any size on {desktops}").format(desktops=desktops)
+    return _("Some cursors are sharp at any size on {desktops}").format(desktops=desktops)
