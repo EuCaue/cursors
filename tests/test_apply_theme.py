@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
+import time
 
 import pytest
 
@@ -8,6 +9,7 @@ from cursors.apply_theme import (
     ApplySettings,
     auto_mode,
     build_argv,
+    host_environment,
     load_settings,
     run_apply,
     save_settings,
@@ -30,7 +32,7 @@ def test_auto_detects_desktop_and_builds_preset():
     assert auto_mode("LXQt") is None
     argv = build_argv(ApplySettings(mode="gnome"), "Bibata Modern", 32, "GNOME")
     assert argv[:2] == ["/bin/sh", "-c"]
-    assert "'Bibata Modern'" in argv[2]
+    assert 'cursor-theme "$CURSORS_THEME"' in argv[2]
 
 
 def test_unknown_desktop_and_missing_script_raise():
@@ -40,13 +42,38 @@ def test_unknown_desktop_and_missing_script_raise():
         build_argv(ApplySettings(mode="script", script="/missing/script"), "Adwaita", 24)
 
 
-def test_theme_name_is_shell_quoted():
-    argv = build_argv(
-        ApplySettings(mode="command", command="printf %s {theme}"),
-        "Foo Bar; rm -rf /tmp/x",
-        24,
-    )
-    assert argv[2] == "printf %s 'Foo Bar; rm -rf /tmp/x'"
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        ("{theme}", "<%s>"),
+        ("'{theme}'", "<%s>"),
+        ('"{theme}"', "<%s>"),
+        ("'set {theme}' {size}", "<set %s><24>"),
+        ('"it\'s {theme}"', "<it's %s>"),
+        ("it\\'s-{theme}", "<it's-%s>"),
+        ('"\\"{theme}\\""', '<"%s">'),
+    ],
+)
+@pytest.mark.parametrize("theme", ["Bibata Modern", "Foo; echo X", "a'b\"c$(echo X)`echo X`"])
+def test_theme_name_is_never_run_as_shell_code(template, expected, theme):
+    settings = ApplySettings(mode="command", command=f"printf '<%s>' {template}")
+    result = run_apply(settings, theme, 24, flatpak=False)
+    assert result.stdout == expected.replace("%s", theme)
+
+
+def test_kde_applies_theme_before_writing_config(tmp_path):
+    log = tmp_path / "log"
+    for name in ("kwriteconfig6", "plasma-apply-cursortheme", "dbus-send"):
+        tool = tmp_path / name
+        tool.write_text(f'#!/bin/sh\necho "{name} $*" >> "{log}"\n')
+        tool.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}:/usr/bin:/bin"}
+    result = run_apply(ApplySettings(), "Bibata Modern", 32, desktop="KDE", env=env, flatpak=False)
+    assert result.returncode == 0
+    lines = log.read_text().splitlines()
+    assert lines[0] == "plasma-apply-cursortheme Bibata Modern --size 32"
+    assert lines[1] == "kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize 32"
+    assert lines[2].startswith("dbus-send ")
 
 
 def test_run_apply_script_receives_args_and_env(tmp_path):
@@ -147,3 +174,44 @@ def test_legacy_preset_mode_loads_as_automatic(tmp_path):
     path = tmp_path / "settings.json"
     path.write_text('{"mode": "gnome", "command": "", "script": ""}')
     assert load_settings(path).mode == "auto"
+
+
+def test_run_apply_does_not_wait_for_background_processes():
+    settings = ApplySettings(mode="command", command="echo done; sleep 5 &")
+    start = time.monotonic()
+    assert run_apply(settings, "Adwaita", 24, flatpak=False).stdout == "done\n"
+    assert time.monotonic() - start < 3
+
+
+def test_run_apply_accepts_output_that_is_not_utf8():
+    settings = ApplySettings(mode="command", command="printf 'a\\377'")
+    result = run_apply(settings, "Adwaita", 24, flatpak=False)
+    assert (result.returncode, result.stdout) == (0, "a\ufffd")
+
+
+def test_host_environment_restores_values_changed_by_apprun():
+    env = {
+        "LD_LIBRARY_PATH": "/app/lib:/opt/lib",
+        "CURSORS_ORIG_LD_LIBRARY_PATH": "/opt/lib",
+        "PYTHONHOME": "/app",
+        "CURSORS_ORIG_PYTHONHOME": "",
+        "HOME": "/home/x",
+    }
+    assert host_environment(env) == {"LD_LIBRARY_PATH": "/opt/lib", "HOME": "/home/x"}
+
+
+def test_failed_save_keeps_old_settings_and_symlink(tmp_path, monkeypatch):
+    real = tmp_path / "real.json"
+    link = tmp_path / "settings.json"
+    link.symlink_to(real)
+    save_settings(ApplySettings("command", "old", ""), link)
+    assert link.is_symlink()
+
+    def fail(*_args):
+        raise OSError
+
+    monkeypatch.setattr("os.replace", fail)
+    with pytest.raises(OSError):
+        save_settings(ApplySettings("command", "new", ""), link)
+    assert load_settings(link).command == "old"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["real.json", "settings.json"]

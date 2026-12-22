@@ -146,6 +146,11 @@ def test_scaled_falls_back_for_broken_tiny_nominal_size():
     assert scaled(frame, 32) == (32, 32, 0, 0)
 
 
+def test_scaled_keeps_nominal_size_of_oversized_images():
+    assert scaled(Frame(24, 50, 50, 0, 0, 0, b""), 24) == (50, 50, 0, 0)
+    assert scaled(Frame(24, 96, 96, 0, 0, 0, b""), 48) == (192, 192, 0, 0)
+
+
 def test_to_texture_scales_when_native_dimensions_exceed_selected_size():
     from cursors.xcursor import to_texture
 

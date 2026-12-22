@@ -276,13 +276,12 @@ def _gio_settings_cursor(schema: str, source: str) -> CurrentCursor | None:
     except Exception:
         return None
     try:
-        settings = Gio.Settings.new(schema)
-    except Exception:
-        try:
-            settings = Gio.Settings(schema_id=schema)
-        except Exception:
+        # Gio.Settings aborts the process on a missing schema or key.
+        schemas = Gio.SettingsSchemaSource.get_default()
+        found = schemas.lookup(schema, True) if schemas is not None else None
+        if found is None or not (found.has_key("cursor-theme") and found.has_key("cursor-size")):
             return None
-    try:
+        settings = Gio.Settings.new(schema)
         theme = settings.get_string("cursor-theme")
     except Exception:
         return None

@@ -2,9 +2,10 @@
 
 import json
 import os
-import tempfile
 from collections.abc import Iterable, Mapping
 from pathlib import Path
+
+from .storage import write_atomic
 
 
 def default_favorites_path(env: Mapping[str, str] | None = None, home: Path | None = None) -> Path:
@@ -27,24 +28,7 @@ def load_favorites(path: Path | None = None) -> set[str]:
 
 def save_favorites(favorites: Iterable[str], path: Path | None = None) -> Path:
     path = default_favorites_path() if path is None else path
-    path.parent.mkdir(parents=True, exist_ok=True)
     cleaned = sorted({item for item in favorites if isinstance(item, str) and item})
     content = json.dumps(cleaned, indent=2) + "\n"
-    tmp_path: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=path.parent, delete=False
-        ) as tmp:
-            tmp_path = tmp.name
-            tmp.write(content)
-            tmp.flush()
-            os.fsync(tmp.fileno())
-        os.replace(tmp_path, path)
-    except BaseException:
-        if tmp_path is not None:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-        raise
+    write_atomic(path, content)
     return path

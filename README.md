@@ -41,7 +41,7 @@ When Cursors runs as a Flatpak, applying a theme runs a command on the host and 
 flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cursors
 ```
 
-Inside the Flatpak, **Preferences** shows **Flatpak Permission** with a **Copy Permission Command** row for this override when the permission is missing. Restart Cursors after running it.
+Inside the Flatpak, **Preferences** shows a **Flatpak** page with a **Copy Permission Command** row under **Host Commands** for this override when the permission is missing. Restart Cursors after running it.
 
 **Warning:** `--talk-name=org.freedesktop.Flatpak` lets the Flatpak run commands on your host, including the configured custom command or script. Grant it only if you trust Cursors and the command or script you configure.
 
