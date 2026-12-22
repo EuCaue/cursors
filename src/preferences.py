@@ -112,8 +112,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
             description=_("Filled in when you apply a theme"),
         )
         self._preview_row = Adw.ActionRow(
-            title=_("_Command"),
-            use_underline=True,
+            title=_("Command"),
             subtitle_selectable=True,
             use_markup=False,
         )
@@ -139,7 +138,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
                     ),
                 )
                 copy_permission_row = Adw.ButtonRow(
-                    title=_("_Copy Permission Command"),
+                    title=_("Copy _Permission Command"),
                     use_underline=True,
                     start_icon_name="edit-copy-symbolic",
                 )
@@ -153,7 +152,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
                     description=_("Copy the command, run it in a terminal, then restart Cursors"),
                 )
                 copy_row = Adw.ButtonRow(
-                    title=_("_Copy Command"),
+                    title=_("Copy _Command"),
                     use_underline=True,
                     start_icon_name="edit-copy-symbolic",
                 )

@@ -709,7 +709,6 @@ class ThemeCard(Gtk.Overlay):
             margin_top=6,
             margin_start=6,
             visible=False,
-            can_target=False,
         )
         self.current_badge.add_css_class("current-badge")
         self.current_badge.set_tooltip_text(_("Current Theme"))
