@@ -127,8 +127,8 @@ class TestScene(Gtk.Box):
             child=clamp, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER
         )
         self.append(scroller)
-        self.connect("notify::size", lambda *_: self._apply())
-        self._apply()
+        self.connect("notify::size", lambda *_: self.refresh())
+        self.refresh()
 
     def _add(self, widget: Gtk.Widget, name: str, caption: Gtk.Label | None) -> _Area:
         area = _Area(widget, name, caption)
@@ -253,7 +253,7 @@ class TestScene(Gtk.Box):
         frame.set_hexpand(True)
         return row
 
-    def _apply(self) -> None:
+    def refresh(self) -> None:
         for area in self._areas:
             frames = None
             hit = resolve(self._theme, area.name, self._by_id)

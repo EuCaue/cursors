@@ -11,6 +11,18 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk
 from .apply_theme import load_settings, run_apply
 from .cursor_cell import CursorCell
 from .names import LABELS, OTHERS_TITLE, SECTIONS
+from .scalable import (
+    AVAILABLE,
+    Format,
+    Shape,
+    Status,
+    ThemeSvgs,
+    draw_all,
+    shape_names,
+    size_hint,
+    subtitle,
+    theme_status,
+)
 from .themes import Theme, default_size, others, resolve, theme_sizes
 from .xcursor import Frame, closest_size, read_frames, read_sizes
 
@@ -51,6 +63,10 @@ class ThemePage(Adw.NavigationPage):
         # Frames of one nominal size per file; other sizes are dropped when the size changes.
         self._frames: dict[tuple[Path, int], list[Frame] | Exception] = {}
         self._native: dict[Path, list[int] | Exception] = {}
+        self._shapes: dict[Path, Shape] = {}
+        # The last frames drawn from SVGs; shown scaled until the ones for a new size arrive.
+        self._vector: dict[Path, list[Frame]] = {}
+        self._draw_token = 0
         # (cell, path, note); path None means missing
         self._cells: list[tuple[CursorCell, Path | None, str | None]] = []
 
@@ -92,12 +108,79 @@ class ThemePage(Adw.NavigationPage):
         self._apply_size()
         self.connect("notify::size", lambda *_: self._apply_size())
         self.connect("unmap", self._cancel_pending)
+        self.connect("unmap", self._cancel_drawing)
+        self.connect("map", self._redraw)
+        self.connect("notify::scale-factor", self._redraw)
 
         from .test_scene import TestScene
 
-        scene = TestScene(theme, by_id, self._read)
-        self.bind_property("size", scene, "size", GObject.BindingFlags.SYNC_CREATE)
-        self.test_bin.set_child(scene)
+        self._scene = TestScene(theme, by_id, self._read)
+        self.bind_property("size", self._scene, "size", GObject.BindingFlags.SYNC_CREATE)
+        self.test_bin.set_child(self._scene)
+        if AVAILABLE:
+            names = {
+                path: cell.cursor_name for cell, path, _note in self._cells if path is not None
+            }
+            threading.Thread(target=self._load_shapes, args=(names,), daemon=True).start()
+
+    def _load_shapes(self, names: dict[Path, str]) -> None:
+        themes: dict[Path, ThemeSvgs] = {}
+        shapes: dict[Path, Shape] = {}
+        for path, name in names.items():
+            svgs = themes.setdefault(path.parent.parent, ThemeSvgs(path.parent.parent))
+            for fmt in Format:
+                shape = svgs.shape(fmt, shape_names(path, name))
+                if shape is not None:
+                    shapes[path] = shape
+                    break
+        folder = self.theme.cursors_dir.parent
+        status = theme_status(self.theme, self.by_id, themes.get(folder, ThemeSvgs(folder)))
+        GLib.idle_add(self._shapes_loaded, shapes, status)
+
+    def _shapes_loaded(self, shapes: dict[Path, Shape], status: dict[Format, Status]) -> bool:
+        # Long animations take a second or more to draw, so they go last.
+        self._shapes = dict(sorted(shapes.items(), key=lambda item: len(item[1])))
+        self.page_title.set_subtitle(subtitle(status))
+        self._update_hint(status)
+        self._redraw()
+        return GLib.SOURCE_REMOVE
+
+    def _update_hint(self, status: dict[Format, Status]) -> None:
+        home_icons = self.theme.cursors_dir.parent.parent == Path.home() / ".icons"
+        text = size_hint(status, max(self._sizes, default=None), home_icons)
+        self._hint.set_label(text)
+        self._hint.set_visible(bool(text))
+
+    def _cancel_drawing(self, *_args) -> None:
+        self._draw_token += 1
+
+    def _redraw(self, *_args) -> None:
+        self._cancel_drawing()
+        if self._shapes and self.get_mapped():
+            threading.Thread(
+                target=self._draw_worker,
+                args=(self._draw_token, self.size, self.get_scale_factor()),
+                daemon=True,
+            ).start()
+
+    def _draw_worker(self, token: int, size: int, scale: int) -> None:
+        shapes = self._shapes.items()
+        for path, frames in draw_all(shapes, size, scale, lambda: self._draw_token == token):
+            GLib.idle_add(self._drawn, token, path, frames)
+        GLib.idle_add(self._drawing_finished, token)
+
+    def _drawn(self, token: int, path: Path, frames: list[Frame]) -> bool:
+        if token == self._draw_token:
+            self._vector[path] = frames
+            for cell, cell_path, note in self._cells:
+                if cell_path == path:
+                    cell.set_frames(frames, self.size, note)
+        return GLib.SOURCE_REMOVE
+
+    def _drawing_finished(self, token: int) -> bool:
+        if token == self._draw_token:
+            self._scene.refresh()
+        return GLib.SOURCE_REMOVE
 
     def _on_apply_clicked(self, *_args) -> None:
         if self._applying:
@@ -198,14 +281,13 @@ class ThemePage(Adw.NavigationPage):
         scale.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor size")])
         spin = Gtk.SpinButton(adjustment=self._adjustment, numeric=True, halign=Gtk.Align.CENTER)
         spin.update_property([Gtk.AccessibleProperty.LABEL], [_("Cursor size")])
-        hint = Gtk.Label(
-            label=_("Theme sizes; other sizes are scaled"),
+        self._hint = Gtk.Label(
             wrap=True,
             max_width_chars=34,
             xalign=0,
         )
-        hint.add_css_class("caption")
-        hint.add_css_class("dim-label")
+        self._hint.add_css_class("caption")
+        self._hint.add_css_class("dim-label")
         natives = Adw.ToggleGroup(halign=Gtk.Align.CENTER, visible=bool(self._sizes))
         natives.update_property([Gtk.AccessibleProperty.LABEL], [_("Theme sizes")])
         for native in self._sizes:
@@ -216,8 +298,8 @@ class ThemePage(Adw.NavigationPage):
             )
         self._natives = natives
         natives.connect("notify::active-name", self._on_native)
-        hint.set_visible(bool(self._sizes))
-        for widget in (scale, spin, natives, hint):
+        self._update_hint({})
+        for widget in (scale, spin, natives, self._hint):
             self.size_box.append(widget)
         self._pending = 0
         self._adjustment.connect("value-changed", self._on_size_changed)
@@ -280,6 +362,8 @@ class ThemePage(Adw.NavigationPage):
         self._cells.append((cell, path, note))
 
     def _read(self, path: Path, size: int) -> list[Frame] | Exception:
+        if path in self._vector:
+            return self._vector[path]
         if path not in self._native:
             try:
                 self._native[path] = read_sizes(path)
@@ -311,3 +395,4 @@ class ThemePage(Adw.NavigationPage):
                 cell.set_unreadable(frames)
             else:
                 cell.set_frames(frames, self.size, note)
+        self._redraw()

@@ -39,7 +39,7 @@ class CursorCell(Gtk.Box):
         self.set_margin_top(6)
         self.set_margin_bottom(6)
         self._label = label
-        self._tooltip = tooltip
+        self.cursor_name = tooltip
         self._frames: list[Frame] = []
         self._textures: list[Gdk.Texture] = []
         self._cursors: dict[int, Gdk.Cursor] = {}  # built on hover: scaling costs CPU
@@ -92,8 +92,8 @@ class CursorCell(Gtk.Box):
         self.remove_css_class("dim-label")
         self._set_note(note)
         first = self._frames[0]
-        tip = self._tooltip
-        if first.size != size:
+        tip = self.cursor_name
+        if first.size != size and not first.vector:
             tip = _("{name} · Scaled from {size} px").format(name=tip, size=first.size)
         self.set_tooltip_text(tip)
         animated = len(self._frames) > 1
@@ -112,7 +112,7 @@ class CursorCell(Gtk.Box):
         )
 
     def set_unreadable(self, error: Exception) -> None:
-        print(f"cursors: {self._tooltip}: {error}", file=sys.stderr)
+        print(f"cursors: {self.cursor_name}: {error}", file=sys.stderr)
         note = _("Unreadable")
         self._clear(note)
         self.update_property(
@@ -126,7 +126,7 @@ class CursorCell(Gtk.Box):
         self._picture.set_paintable(None)
         self._dot.set_visible(False)
         self.set_cursor(None)
-        self.set_tooltip_text(self._tooltip)
+        self.set_tooltip_text(self.cursor_name)
         self.add_css_class("dim-label")
         self._set_note(note)
         self.update_property([Gtk.AccessibleProperty.DESCRIPTION], [note])
