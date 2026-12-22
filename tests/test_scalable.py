@@ -7,9 +7,20 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from conftest import make_xcursor
 
 from cursors import scalable
-from cursors.scalable import Format, ThemeSvgs, draw
+from cursors.scalable import (
+    Format,
+    Status,
+    ThemeSvgs,
+    draw,
+    shape_names,
+    size_hint,
+    subtitle,
+    theme_status,
+)
+from cursors.themes import Theme
 
 XMLNS = 'xmlns="http://www.w3.org/2000/svg"'
 VECTOR = f'<svg {XMLNS} width="32" height="32"><rect width="32" height="32" fill="#f00"/></svg>'
@@ -245,3 +256,91 @@ def test_extreme_numbers_do_not_overflow(tmp_path):
     frame = draw(wait[0], 256)
     assert frame.xhot == frame.width - 1
     assert frame.delay == scalable.MAX_DELAY
+
+
+def scalable_theme(root: Path, theme_id: str, cursors: dict[str, str], inherits=()) -> Theme:
+    """A theme whose Xcursor files each have an SVG version."""
+    for name, svg in cursors.items():
+        make_xcursor(root / theme_id / "cursors" / name, [(24, 24, 24, 1, 1, 0)])
+        if svg:
+            desktop_shape(root / theme_id, name, svg=svg)
+    return Theme(theme_id, theme_id, root / theme_id / "cursors", tuple(inherits))
+
+
+def status_of(theme: Theme, *parents: Theme):
+    by_id = {t.id: t for t in (theme, *parents)}
+    return theme_status(theme, by_id, ThemeSvgs(theme.cursors_dir.parent))
+
+
+def test_status_scalable(tmp_path):
+    theme = scalable_theme(tmp_path, "a", {"default": VECTOR, "wait": VECTOR})
+    assert status_of(theme) == {
+        Format.DESKTOP: Status.SCALABLE,
+        Format.HYPRLAND: Status.BITMAP,
+    }
+
+
+def test_status_partly(tmp_path):
+    theme = scalable_theme(tmp_path, "a", {"default": VECTOR, "wait": WRAPPED})
+    assert status_of(theme)[Format.DESKTOP] is Status.PARTLY
+
+
+def test_status_bitmap(tmp_path):
+    wrapped = scalable_theme(tmp_path, "a", {"default": WRAPPED, "wait": ""})
+    assert status_of(wrapped)[Format.DESKTOP] is Status.BITMAP
+    unnamed = scalable_theme(tmp_path, "b", {"pencil": VECTOR})
+    assert status_of(unnamed)[Format.DESKTOP] is Status.BITMAP
+
+
+def test_status_ignores_inherited_and_other_cursors(tmp_path):
+    parent = scalable_theme(tmp_path, "parent", {"wait": WRAPPED})
+    theme = scalable_theme(tmp_path, "a", {"default": VECTOR, "pencil": WRAPPED}, ["parent"])
+    assert status_of(theme, parent)[Format.DESKTOP] is Status.SCALABLE
+
+
+def test_status_per_format(tmp_path):
+    theme = scalable_theme(tmp_path, "a", {"default": VECTOR, "wait": WRAPPED})
+    hypr_shape(tmp_path / "a", "default")
+    hypr_shape(tmp_path / "a", "wait")
+    status = status_of(theme)
+    assert status == {Format.DESKTOP: Status.PARTLY, Format.HYPRLAND: Status.SCALABLE}
+    assert subtitle(status) == "Scalable"
+    assert size_hint(status, 96, False) == "Sharp at any size on Hyprland"
+
+
+def test_shape_names(tmp_path):
+    cursors = tmp_path / "cursors"
+    make_xcursor(cursors / "real", [(24, 24, 24, 1, 1, 0)])
+    (cursors / "arrow").symlink_to("real")
+    assert shape_names(cursors / "arrow", "default") == [
+        "arrow",
+        "default",
+        "left_ptr",
+        "top_left_arrow",
+        "real",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("desktop_status", "hypr_status", "home", "expected"),
+    [
+        (2, 0, False, "Sharp at any size on GNOME 51 and Plasma 6.2 or later"),
+        (2, 0, True, "Sharp at any size on Plasma 6.2 or later"),
+        (0, 2, False, "Sharp at any size on Hyprland"),
+        (0, 2, True, "Sharp at any size on Hyprland"),
+        (2, 2, False, "Sharp at any size on GNOME 51, Plasma 6.2 or later, and Hyprland"),
+        (2, 2, True, "Sharp at any size on Plasma 6.2 or later and Hyprland"),
+        (1, 0, False, "Some cursors are sharp at any size on GNOME 51 and Plasma 6.2 or later"),
+        (0, 0, False, "Largest image: 96 px. Larger sizes are blurry"),
+    ],
+)
+def test_size_hint(desktop_status, hypr_status, home, expected):
+    status = {Format.DESKTOP: Status(desktop_status), Format.HYPRLAND: Status(hypr_status)}
+    assert size_hint(status, 96, home) == expected
+
+
+def test_text_without_status():
+    assert size_hint({}, 96, False) == "Largest image: 96 px. Larger sizes are blurry"
+    assert size_hint({}, None, False) == ""
+    assert subtitle({}) == ""
+    assert subtitle({Format.DESKTOP: Status.PARTLY}) == "Partly Scalable"
