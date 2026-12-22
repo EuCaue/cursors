@@ -142,7 +142,10 @@ def _parse_hypr(text: str, toml: bool) -> dict[str, list[str]]:
     """Every value of each key; TOML joins repeated keys with semicolons."""
     values: dict[str, list[str]] = {}
     if toml:
-        for key, value in tomllib.loads(text)["General"].items():
+        general = tomllib.loads(text)["General"]
+        if not isinstance(general, dict):
+            raise ValueError("General is not a table")
+        for key, value in general.items():
             values[key] = [part.strip() for part in str(value).split(";") if part.strip()]
         return values
     for line in text.splitlines():
@@ -270,12 +273,12 @@ def draw(frame: SvgFrame, size: int) -> Frame:
 
 def draw_shape(shape: Shape, size: int, scale: int) -> list[Frame]:
     """Every frame for a screen with `scale` device pixels per pixel."""
-    first = shape[0]
-    side = size * scale / first.nominal_size
-    if len(shape) > 1 and first.width * first.height * side**2 * 4 * len(shape) > (
-        MAX_ANIMATION_BYTES
-    ):
-        scale = 1
+    if len(shape) > 1:
+        area = sum(f.width * f.height * (size / f.nominal_size) ** 2 for f in shape)
+        if area * 4 > MAX_ANIMATION_BYTES:
+            raise ValueError("the animation is too large")
+        if area * 4 * scale**2 > MAX_ANIMATION_BYTES:
+            scale = 1
     return [draw(frame, size * scale) for frame in shape]
 
 
@@ -290,7 +293,7 @@ def draw_all(
             return
         try:
             frames = draw_shape(shape, size, scale)
-        except (ValueError, MemoryError, cairo.Error) as e:
+        except (ValueError, OverflowError, MemoryError, cairo.Error) as e:
             print(f"cursors: {path}: {e}", file=sys.stderr)
             continue
         yield path, frames
