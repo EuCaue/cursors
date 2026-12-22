@@ -13,7 +13,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
 from .current_theme import CurrentCursor, detect_current_theme, detect_gtk_cursor
 from .favorites import load_favorites, save_favorites
-from .onboarding import mark_welcome_seen, welcome_seen
+from .onboarding import welcome_seen
 from .themes import (
     Theme,
     compile_query,
@@ -25,6 +25,7 @@ from .themes import (
     search_dirs,
     search_themes,
 )
+from .welcome import WelcomeDialog
 from .xcursor import Frame, scaled, to_texture
 
 SAMPLES = ["default", "pointer", "text", "progress", "grab"]
@@ -70,11 +71,6 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._matching: set[str] = set()
         self._current: CurrentCursor | None = None
         self._current_theme: Theme | None = None
-        self._tour_popover: Gtk.Popover | None = None
-        self._tour_target: Gtk.Widget | None = None
-        self._tour_timer = 0
-        self._tour_steps: list[tuple[Gtk.Widget, str, str]] = []
-        self._tour_index = 0
         self._favorites = load_favorites()
         self._favorites_only = False
         self._pool = ThreadPoolExecutor(max_workers=2)
@@ -115,7 +111,6 @@ class CursorsWindow(Adw.ApplicationWindow):
 
     def _on_close_request(self, *_args) -> bool:
         self._closing = True
-        self._cancel_tour_timer()
         self._pool.shutdown(wait=False, cancel_futures=True)
         return False
 
@@ -174,172 +169,12 @@ class CursorsWindow(Adw.ApplicationWindow):
     def _maybe_show_welcome(self) -> bool:
         on_gallery = self.nav_view.get_visible_page() is self.themes_page
         if not self._closing and on_gallery and not welcome_seen():
-            self.start_welcome_tour()
+            self.show_welcome()
         return GLib.SOURCE_REMOVE
 
-    def _cancel_tour_timer(self) -> None:
-        if self._tour_timer:
-            GLib.source_remove(self._tour_timer)
-            self._tour_timer = 0
-
-    def _dismiss_tour_popover(self) -> None:
-        if self._tour_popover is not None:
-            old = self._tour_popover
-            self._tour_popover = None
-            old.popdown()
-            old.unparent()
-
-    def start_welcome_tour(self) -> None:
-        self._cancel_tour_timer()
-        self._dismiss_tour_popover()
-        self._clear_tour_target()
-        if self.nav_view.get_visible_page() is not self.themes_page:
-            self.nav_view.pop_to_tag("themes")
-            self._tour_timer = GLib.timeout_add(300, self._begin_welcome_tour)
-            return
-        self._begin_welcome_tour()
-
-    def _begin_welcome_tour(self) -> bool:
-        self._tour_timer = 0
-        if self._closing or self.nav_view.get_visible_page() is not self.themes_page:
-            return GLib.SOURCE_REMOVE
-        self._tour_steps = [
-            (
-                self.search_button,
-                _("Find a Cursor Theme"),
-                _("Search by name or ID. Use !term to exclude themes and /pattern/ for regex."),
-            ),
-            (
-                self.favorites_button,
-                _("Keep Favorites"),
-                _("Star themes and use Favorites to show only the ones you marked."),
-            ),
-            (
-                self.current_button,
-                _("Jump to the Current Theme"),
-                _("Click the current theme indicator to select it in the gallery."),
-            ),
-        ]
-        if self.stack.get_visible_child_name() == "grid" and self._filtered.get_n_items() > 0:
-            card = self._first_visible_card()
-            target = card if card is not None else self.grid
-            self._tour_steps.append(
-                (
-                    target,
-                    _("Preview and Apply"),
-                    _("Open a theme to see every cursor, copy its name, or apply it."),
-                )
-            )
-        self._tour_index = 0
-        self._show_tour_step()
-        return GLib.SOURCE_REMOVE
-
-    def _mark_tour_seen(self) -> None:
-        try:
-            mark_welcome_seen()
-        except OSError:
-            pass
-
-    def _first_visible_card(self) -> Gtk.Widget | None:
-        for card in self._cards.values():
-            if card.get_mapped() and card.get_width() > 0 and card.get_height() > 0:
-                return card
-        return None
-
-    def _show_tour_step(self) -> None:
-        self._dismiss_tour_popover()
-        self._clear_tour_target()
-        if not 0 <= self._tour_index < len(self._tour_steps):
-            return
-        target, title, body = self._tour_steps[self._tour_index]
-        self._tour_target = target
-        target.add_css_class("tour-highlight")
-        content = Gtk.Box(
-            orientation=Gtk.Orientation.VERTICAL,
-            spacing=8,
-            margin_top=12,
-            margin_bottom=12,
-            margin_start=12,
-            margin_end=12,
-        )
-        heading = Gtk.Label(label=title, xalign=0)
-        heading.add_css_class("heading")
-        text = Gtk.Label(label=body, xalign=0, wrap=True, max_width_chars=36)
-        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6, halign=Gtk.Align.END)
-        skip = Gtk.Button(label=_("_Skip"), use_underline=True)
-        skip.add_css_class("flat")
-        skip.connect("clicked", self._on_tour_skip)
-        back = Gtk.Button(label=_("_Back"), use_underline=True)
-        back.add_css_class("flat")
-        back.set_sensitive(self._tour_index > 0)
-        back.connect("clicked", self._on_tour_back)
-        last = self._tour_index + 1 >= len(self._tour_steps)
-        forward = Gtk.Button(label=_("_Done") if last else _("_Next"), use_underline=True)
-        forward.add_css_class("suggested-action")
-        forward.connect("clicked", self._on_tour_next)
-        buttons.append(skip)
-        buttons.append(back)
-        buttons.append(forward)
-        content.append(heading)
-        content.append(text)
-        content.append(buttons)
-        popover = Gtk.Popover()
-        popover.set_child(content)
-        popover.update_property(
-            [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION],
-            [title, body],
-        )
-        popover.connect("closed", self._on_tour_closed)
-        popover.connect("map", self._on_tour_mapped)
-        self._tour_popover = popover
-        popover.set_parent(target)
-        self.set_focus_visible(True)
-        if isinstance(target, ThemeCard):
-            self.grid.grab_focus()
-        else:
-            target.grab_focus()
-        popover.popup()
-        forward.grab_focus()
-
-    def _clear_tour_target(self) -> None:
-        if self._tour_target is not None:
-            self._tour_target.remove_css_class("tour-highlight")
-            self._tour_target = None
-
-    def _close_tour_for_target(self, target: Gtk.Widget) -> None:
-        if target is not self._tour_target:
-            return
-        self._clear_tour_target()
-        if self._tour_popover is not None:
-            self._tour_popover.popdown()
-
-    def _on_tour_skip(self, *_args) -> None:
-        if self._tour_popover is not None:
-            self._tour_popover.popdown()
-
-    def _on_tour_back(self, *_args) -> None:
-        if self._tour_index > 0:
-            self._tour_index -= 1
-            self._show_tour_step()
-
-    def _on_tour_next(self, *_args) -> None:
-        if self._tour_index + 1 < len(self._tour_steps):
-            self._tour_index += 1
-            self._show_tour_step()
-        elif self._tour_popover is not None:
-            self._tour_popover.popdown()
-
-    def _on_tour_mapped(self, popover: Gtk.Popover) -> None:
-        if self._tour_popover is popover:
-            self._mark_tour_seen()
-
-    def _on_tour_closed(self, popover: Gtk.Popover) -> None:
-        if self._tour_popover is not popover:
-            return
-        self._tour_popover = None
-        self._clear_tour_target()
-        popover.unparent()
-        self._mark_tour_seen()
+    def show_welcome(self) -> None:
+        if not isinstance(self.get_visible_dialog(), WelcomeDialog):
+            WelcomeDialog().present(self)
 
     def set_applied_theme(self, theme_id: str, size: int) -> None:
         if self._closing:
@@ -516,7 +351,6 @@ class CursorsWindow(Adw.ApplicationWindow):
             self._request_samples(list_item, item)
 
     def _card_unmapped(self, card: Gtk.Widget, list_item: Gtk.ListItem) -> None:
-        self._close_tour_for_target(card)
         item = list_item.get_item()
         if isinstance(item, ThemeItem):
             self._reset_sample_state(item)
@@ -539,7 +373,6 @@ class CursorsWindow(Adw.ApplicationWindow):
     def _unbind_card(self, _factory, list_item: Gtk.ListItem) -> None:
         item = _item(list_item)
         card = _card(list_item)
-        self._close_tour_for_target(card)
         item.bound = False
         self._reset_sample_state(item)
         if self._cards.get(item.theme.id) is card:

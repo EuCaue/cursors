@@ -42,6 +42,7 @@ install_data(
         'test_scene.py',
         'theme_page.py',
         'themes.py',
+        'welcome.py',
         'window.py',
         'xcursor.py',
     ],

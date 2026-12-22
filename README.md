@@ -25,7 +25,7 @@
 - Any size from 8 to 256 px. Missing sizes are scaled, so you can see how the theme holds up.
 - A test area that turns your real pointer into the theme's cursors: links, text, disabled buttons, resize edges and more.
 - Try a theme without applying it.
-- A short first-run tour points out search, favorites, the current theme indicator and theme cards. Rerun it from the main menu with **Show Welcome Tour**.
+- A first-run welcome explains search, favorites, the current theme button and theme cards. Open it again from the main menu with **Show Welcome**.
 
 ## Applying a cursor theme
 

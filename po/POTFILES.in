@@ -11,5 +11,6 @@ src/shortcuts-dialog.ui
 src/test_scene.py
 src/theme-page.ui
 src/theme_page.py
+src/welcome.py
 src/window.py
 src/window.ui
