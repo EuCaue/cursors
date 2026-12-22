@@ -39,7 +39,6 @@ class ThemePage(Adw.NavigationPage):
     view_stack: Adw.ViewStack = Gtk.Template.Child()
     favorite_button: Gtk.ToggleButton = Gtk.Template.Child()
     size_button: Gtk.MenuButton = Gtk.Template.Child()
-    theme_menu_button: Gtk.MenuButton = Gtk.Template.Child()
     size_box: Gtk.Box = Gtk.Template.Child()
     sections_box: Gtk.Box = Gtk.Template.Child()
     page_title: Adw.WindowTitle = Gtk.Template.Child()
@@ -83,13 +82,6 @@ class ThemePage(Adw.NavigationPage):
         actions.add_action(self._apply_action)
         actions.add_action(copy_name)
         self.insert_action_group("theme", actions)
-        menu = Gio.Menu()
-        menu.append(_("Apply Cursor Theme"), "theme.apply")
-        menu.append(_("Copy Theme Name"), "theme.copy-name")
-        app_section = Gio.Menu()
-        app_section.append(_("_Preferences"), "app.preferences")
-        menu.append_section(None, app_section)
-        self.theme_menu_button.set_menu_model(menu)
 
         for title, names in SECTIONS:
             box = self._add_section(_(title))
