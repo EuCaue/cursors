@@ -37,6 +37,7 @@ install_data(
         'names.py',
         'onboarding.py',
         'preferences.py',
+        'scalable.py',
         'storage.py',
         'test_scene.py',
         'theme_page.py',
