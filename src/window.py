@@ -505,8 +505,8 @@ class ThemeCard(Gtk.Overlay):
         ]
         samples = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, height_request=SAMPLE_SIZE)
         # Room for the badge and the star when the card is at its narrowest.
-        samples.set_margin_start(24)
-        samples.set_margin_end(24)
+        samples.set_margin_start(14)
+        samples.set_margin_end(14)
         for picture in self.pictures:
             samples.append(picture)
         self.name = Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=20)

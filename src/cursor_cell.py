@@ -51,10 +51,10 @@ class CursorCell(Gtk.Box):
         self._picture = Gtk.Picture(content_fit=Gtk.ContentFit.FILL, halign=Gtk.Align.CENTER)
         self._dot = Gtk.Box(halign=Gtk.Align.START, valign=Gtk.Align.START, can_target=False)
         self._dot.set_size_request(_DOT, _DOT)
+        # The image is not mirrored in right-to-left languages, so its click point must not be.
+        self._dot.set_direction(Gtk.TextDirection.LTR)
         self._dot.add_css_class("hotspot")
         overlay = Gtk.Overlay(child=self._picture, halign=Gtk.Align.CENTER)
-        # The image is not mirrored in right-to-left languages, so its click point must not be.
-        overlay.set_direction(Gtk.TextDirection.LTR)
         overlay.add_overlay(self._dot)
         self._stage = Gtk.Box(halign=Gtk.Align.CENTER)
         self._stage.append(overlay)

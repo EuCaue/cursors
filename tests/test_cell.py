@@ -42,6 +42,12 @@ def test_hotspot_dot_is_not_mirrored_in_right_to_left():
     Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
     try:
         cell = CursorCell("Default", "default")
-        assert cell._dot.get_parent().get_direction() == Gtk.TextDirection.LTR
+        cell.set_frames([Frame(48, 48, 48, 4, 4, 0, bytes(48 * 48 * 4))], 48)
+        window = Gtk.Window(child=cell)
+        width = window.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+        height = window.measure(Gtk.Orientation.VERTICAL, width)[1]
+        window.allocate(width, height, -1, None)
+        ok, bounds = cell._dot.compute_bounds(cell._picture)
+        assert ok and bounds.get_x() == 2
     finally:
         Gtk.Widget.set_default_direction(Gtk.TextDirection.LTR)
