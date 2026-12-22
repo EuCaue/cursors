@@ -17,6 +17,7 @@ class Frame:
     yhot: int
     delay: int
     pixels: bytes  # premultiplied BGRA
+    vector: bool = False  # drawn from an SVG at this size
 
 
 def _toc(data: bytes, name: str) -> list[tuple[int, int]]:
