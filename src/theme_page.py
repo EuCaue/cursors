@@ -102,6 +102,7 @@ class ThemePage(Adw.NavigationPage):
         self.connect("unmap", self._cancel_pending)
         self.connect("unmap", self._cancel_drawing)
         self.connect("map", self._redraw)
+        self.connect("hidden", self._release)
         self.connect("notify::scale-factor", self._redraw)
 
         from .test_scene import TestScene
@@ -130,6 +131,8 @@ class ThemePage(Adw.NavigationPage):
         GLib.idle_add(self._shapes_loaded, shapes, status)
 
     def _shapes_loaded(self, shapes: dict[Path, Shape], status: dict[Format, Status]) -> bool:
+        if not self._cells:  # released
+            return GLib.SOURCE_REMOVE
         # Long animations take a second or more to draw, so they go last.
         self._shapes = dict(sorted(shapes.items(), key=lambda item: len(item[1])))
         self.page_title.set_subtitle(subtitle(status))
@@ -156,10 +159,9 @@ class ThemePage(Adw.NavigationPage):
             ).start()
 
     def _draw_worker(self, token: int, size: int, scale: int) -> None:
-        shapes = self._shapes.items()
+        shapes = list(self._shapes.items())
         for path, frames in draw_all(shapes, size, scale, lambda: self._draw_token == token):
             GLib.idle_add(self._drawn, token, path, frames)
-        GLib.idle_add(self._drawing_finished, token)
 
     def _drawn(self, token: int, path: Path, frames: list[Frame]) -> bool:
         if token == self._draw_token:
@@ -167,12 +169,19 @@ class ThemePage(Adw.NavigationPage):
             for cell, cell_path, note in self._cells:
                 if cell_path == path:
                     cell.set_frames(frames, self.size, note)
+            self._scene.show_frames(path, frames)
         return GLib.SOURCE_REMOVE
 
-    def _drawing_finished(self, token: int) -> bool:
-        if token == self._draw_token:
-            self._scene.refresh()
-        return GLib.SOURCE_REMOVE
+    def _release(self, *_args) -> None:
+        """Drop the images; the page is gone but GTK may keep its widgets."""
+        self._cancel_drawing()
+        self._cancel_pending()
+        for cell, _path, _note in self._cells:
+            cell.set_missing()
+        self._cells = []
+        self._scene.release()
+        for images in (self._frames, self._shapes, self._vector):
+            images.clear()
 
     def _on_apply_clicked(self, *_args) -> None:
         if self._applying:

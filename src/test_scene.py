@@ -26,6 +26,7 @@ class _Area:
         self.widget = widget
         self.name = name
         self.caption = caption
+        self.path: Path | None = None
         self.frames: list[Frame] | None = None
         self.size = 0
         self._cursors: dict[int, Gdk.Cursor] = {}  # built on hover: scaling costs CPU
@@ -127,8 +128,8 @@ class TestScene(Gtk.Box):
             child=clamp, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER
         )
         self.append(scroller)
-        self.connect("notify::size", lambda *_: self.refresh())
-        self.refresh()
+        self.connect("notify::size", lambda *_: self._apply())
+        self._apply()
 
     def _add(self, widget: Gtk.Widget, name: str, caption: Gtk.Label | None) -> _Area:
         area = _Area(widget, name, caption)
@@ -255,10 +256,22 @@ class TestScene(Gtk.Box):
         frame.set_hexpand(True)
         return row
 
-    def refresh(self) -> None:
+    def show_frames(self, path: Path, frames: list[Frame]) -> None:
+        for area in self._areas:
+            if area.path == path:
+                area.set_frames(frames, self.size)
+
+    def release(self) -> None:
+        """Drop the images; the page is gone but GTK may keep its widgets."""
+        for area in self._areas:
+            area.set_frames(None, self.size)
+        self._areas = []
+
+    def _apply(self) -> None:
         for area in self._areas:
             frames = None
             hit = resolve(self._theme, area.name, self._by_id)
+            area.path = hit.path if hit is not None else None
             if hit is not None:
                 read = self._read(hit.path, self.size)
                 if not isinstance(read, Exception):

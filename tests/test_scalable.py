@@ -364,9 +364,12 @@ def test_draw_shape_scale(tmp_path):
 def test_draw_shape_animation_cap(tmp_path, monkeypatch):
     animated = a_shape(tmp_path, "wait", [entry(delay=30), entry("b.svg", delay=30)])
     assert [f.size for f in draw_shape(animated, 32, 2)] == [64, 64]
-    monkeypatch.setattr(scalable, "MAX_ANIMATION_BYTES", 1)
+    monkeypatch.setattr(scalable, "MAX_ANIMATION_BYTES", 20_000)
     assert [f.size for f in draw_shape(animated, 32, 2)] == [32, 32]
+    monkeypatch.setattr(scalable, "MAX_ANIMATION_BYTES", 1)
     assert [f.size for f in draw_shape(a_shape(tmp_path, "default"), 32, 2)] == [64]
+    with pytest.raises(ValueError):
+        draw_shape(animated, 32, 2)
 
 
 def test_draw_all_stops_when_cancelled(tmp_path):
@@ -382,3 +385,21 @@ def test_draw_all_skips_broken_shape(tmp_path, capsys):
     drawn = draw_all([(Path("a"), broken), (Path("b"), shape)], 32, 1, lambda: True)
     assert [path for path, _frames in drawn] == [Path("b")]
     assert "cursors: a: " in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("general", ["1", "'x'", "[1]"])
+def test_hyprcursor_toml_with_wrong_types(tmp_path, general):
+    manifest = tmp_path / "manifest" / "manifest.toml"
+    manifest.parent.mkdir()
+    manifest.write_text(f"General = {general}\n")
+    assert hyprland(tmp_path / "manifest") is None
+    hypr_shape(tmp_path / "meta", "default", f"General = {general}\n", meta_name="meta.toml")
+    assert hyprland(tmp_path / "meta") is None
+
+
+def test_draw_all_skips_extreme_animation(tmp_path):
+    tiny = [entry(delay=30, nominal_size=1e-200)] * 2
+    broken = a_shape(tmp_path, "wait", tiny)
+    shape = a_shape(tmp_path, "default")
+    drawn = draw_all([(Path("a"), broken), (Path("b"), shape)], 32, 1, lambda: True)
+    assert [path for path, _frames in drawn] == [Path("b")]
