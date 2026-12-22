@@ -203,6 +203,8 @@ class TestScene(Gtk.Box):
 
     def _window_row(self) -> Gtk.Widget:
         grid = Gtk.Grid(hexpand=True)
+        # Edges are compass directions, so they stay put in right-to-left languages.
+        grid.set_direction(Gtk.TextDirection.LTR)
         grid.add_css_class("card")
         for r, names in enumerate(_RESIZE_GRID):
             for c, name in enumerate(names):

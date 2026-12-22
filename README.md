@@ -20,9 +20,10 @@
 - A current theme indicator shows the configured cursor theme and size. Click it to jump to and highlight that theme.
 - Search matches theme names and IDs fuzzily. Use `!term` to exclude themes. A leading `-` is literal text, so `-White` finds names or IDs containing `-White`. Only `/regex/` terms are regular expressions.
 - Mark themes as favorites with the star on theme cards and theme pages, then filter the gallery with **Favorites**. Favorites persist between runs.
-- Copy a theme's name from its page menu.
+- Copy a theme's name from its page.
 - Every cursor of a theme, grouped by use, with animation and a dot on the exact click point.
 - Any size from 8 to 256 px. Missing sizes are scaled, so you can see how the theme holds up.
+- Scalable themes are labelled, and their cursors are drawn sharply at any size. Cursors reads the SVG format of GNOME 51 and Plasma 6.2, and Hyprcursor themes.
 - A test area that turns your real pointer into the theme's cursors: links, text, disabled buttons, resize edges and more.
 - Try a theme without applying it.
 - A first-run welcome explains search, favorites, the current theme button and theme cards. Open it again from the main menu with **Show Welcome**.
