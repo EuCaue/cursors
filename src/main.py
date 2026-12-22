@@ -66,6 +66,11 @@ class CursorsApplication(Adw.Application):
     def _on_preferences(self, *_args) -> None:
         from .preferences import ApplyPreferencesDialog
 
+        win = self.props.active_window
+        if isinstance(win, CursorsWindow) and isinstance(
+            win.get_visible_dialog(), ApplyPreferencesDialog
+        ):
+            return
         dialog = ApplyPreferencesDialog()
         self._preferences_dialog = dialog
         dialog.present(self.props.active_window)

@@ -108,11 +108,13 @@ class ThemePage(Adw.NavigationPage):
         settings = load_settings()
         theme_id = self.theme.id
         size = self.size
+        # The page may be popped before the command ends; the window still reports the result.
+        window = self.get_root()
         threading.Thread(
-            target=self._apply_worker, args=(settings, theme_id, size), daemon=True
+            target=self._apply_worker, args=(window, settings, theme_id, size), daemon=True
         ).start()
 
-    def _apply_worker(self, settings, theme_id: str, size: int) -> None:
+    def _apply_worker(self, window, settings, theme_id: str, size: int) -> None:
         try:
             result = run_apply(
                 settings,
@@ -121,7 +123,7 @@ class ThemePage(Adw.NavigationPage):
                 desktop=os.environ.get("XDG_CURRENT_DESKTOP", ""),
             )
         except Exception as e:
-            GLib.idle_add(self._apply_finished, False, str(e))
+            GLib.idle_add(self._apply_finished, window, theme_id, size, False, str(e))
             return
         ok = result.returncode == 0
         message = ""
@@ -131,22 +133,18 @@ class ThemePage(Adw.NavigationPage):
                 (line.strip() for line in output.splitlines() if line.strip()),
                 _("Exit code {code}").format(code=result.returncode),
             )
-        GLib.idle_add(self._apply_finished, ok, message)
+        GLib.idle_add(self._apply_finished, window, theme_id, size, ok, message)
 
-    def _apply_finished(self, ok: bool, message: str) -> bool:
+    def _apply_finished(self, window, theme_id: str, size: int, ok: bool, message: str) -> bool:
         self._applying = False
         if self._apply_action is not None:
             self._apply_action.set_enabled(True)
-        root = self.get_root()
-        if root is not None:
+        if window is not None:
             if ok:
-                self._show_toast(_("Theme applied"))
+                window.show_toast(_("Theme applied"))
+                window.set_applied_theme(theme_id, size)
             else:
-                self._show_toast(_("Could not apply theme: {error}").format(error=message))
-            if ok:
-                refresh_current = getattr(root, "refresh_current_theme", None)
-                if callable(refresh_current):
-                    refresh_current()
+                window.show_toast(_("Could not apply theme: {error}").format(error=message))
         return GLib.SOURCE_REMOVE
 
     def _show_toast(self, message: str) -> None:

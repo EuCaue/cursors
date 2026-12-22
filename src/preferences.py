@@ -75,7 +75,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._command_row.set_text(self._settings.command)
         self._command_row.connect("changed", self._validate)
         self._command_row.connect("apply", self._save_fields)
-        self._command_row.connect("notify::has-focus", self._on_focus_changed)
+        self._save_on_focus_leave(self._command_row)
         self._command_group.add(self._command_row)
         page.add(self._command_group)
 
@@ -94,7 +94,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._script_row.set_text(self._settings.script)
         self._script_row.connect("changed", self._validate)
         self._script_row.connect("apply", self._save_fields)
-        self._script_row.connect("notify::has-focus", self._on_focus_changed)
+        self._save_on_focus_leave(self._script_row)
         self._script_group.add(self._script_row)
         self._browse_row = Adw.ButtonRow(
             title=_("_Select Script…"),
@@ -164,6 +164,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
             self.add(flatpak_page)
         self._update_visibility()
         self._validate()
+        self.connect("unmap", self._save_fields)
 
     def _script_guide(self) -> Adw.ExpanderRow:
         guide = Adw.ExpanderRow(
@@ -223,22 +224,27 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._validate()
 
     def _save(self, mode: str) -> None:
-        self._settings = ApplySettings(
+        settings = ApplySettings(
             mode,
             self._command_row.get_text(),
             self._script_row.get_text(),
         )
+        if settings == self._settings:
+            return
         try:
-            save_settings(self._settings, self._settings_path)
+            save_settings(settings, self._settings_path)
+            self._settings = settings
         except OSError:
             self.add_toast(Adw.Toast.new(_("Could not save settings")))
 
     def _save_fields(self, *_args) -> None:
         self._save(self._selected_mode())
 
-    def _on_focus_changed(self, row, _pspec) -> None:
-        if not row.props.has_focus:
-            self._save_fields()
+    def _save_on_focus_leave(self, row: Adw.EntryRow) -> None:
+        # The focus sits on the text inside the row, so the row's has-focus never changes.
+        focus = Gtk.EventControllerFocus()
+        focus.connect("leave", self._save_fields)
+        row.add_controller(focus)
 
     def _on_browse(self, *_args) -> None:
         dialog = Gtk.FileDialog(title=_("Select Script"), modal=True)
@@ -298,6 +304,6 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
                     message = _("Script is not executable. Make it executable with chmod +x")
                 else:
                     message = self._script_description
-            self._script_group.set_description(message)
+            self._script_group.set_description(GLib.markup_escape_text(message))
         else:
             self._script_group.set_description(self._script_description)

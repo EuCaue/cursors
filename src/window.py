@@ -21,11 +21,11 @@ from .themes import (
     find_theme,
     find_themes,
     home_icons_hidden,
-    matches_query,
     sample_frames,
     search_dirs,
+    search_themes,
 )
-from .xcursor import to_texture
+from .xcursor import Frame, scaled, to_texture
 
 SAMPLES = ["default", "pointer", "text", "progress", "grab"]
 SAMPLE_SIZE = 32
@@ -67,7 +67,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._cards: dict[str, ThemeCard] = {}
         self._ready = False
         self._closing = False
-        self._query = compile_query("")
+        self._matching: set[str] = set()
         self._current: CurrentCursor | None = None
         self._current_theme: Theme | None = None
         self._tour_popover: Gtk.Popover | None = None
@@ -163,6 +163,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._current_theme = (
             find_theme(themes, current.theme) if current is not None and current.theme else None
         )
+        self._update_matching()
         self._store.splice(0, 0, [ThemeItem(t) for t in themes])
         self._update_current_button()
         self._update_cards_current()
@@ -171,7 +172,8 @@ class CursorsWindow(Adw.ApplicationWindow):
         return GLib.SOURCE_REMOVE
 
     def _maybe_show_welcome(self) -> bool:
-        if not self._closing and not welcome_seen():
+        on_gallery = self.nav_view.get_visible_page() is self.themes_page
+        if not self._closing and on_gallery and not welcome_seen():
             self.start_welcome_tour()
         return GLib.SOURCE_REMOVE
 
@@ -339,17 +341,12 @@ class CursorsWindow(Adw.ApplicationWindow):
         popover.unparent()
         self._mark_tour_seen()
 
-    def refresh_current_theme(self) -> None:
-        try:
-            current = detect_current_theme()
-        except Exception:
-            current = None
-        self._current = current
-        self._current_theme = (
-            find_theme(list(self.by_id.values()), current.theme)
-            if current is not None and current.theme
-            else None
-        )
+    def set_applied_theme(self, theme_id: str, size: int) -> None:
+        if self._closing:
+            return
+        # KDE's environment and hyprland.conf keep the old theme until the next session.
+        self._current = CurrentCursor(theme_id, size, "Applied")
+        self._current_theme = self.by_id.get(theme_id)
         self._update_current_button()
         self._update_cards_current()
 
@@ -397,12 +394,16 @@ class CursorsWindow(Adw.ApplicationWindow):
 
     def _matches(self, item: GObject.Object) -> bool:
         assert isinstance(item, ThemeItem)
-        return matches_query(self._query, item.theme) and (
+        return item.theme.id in self._matching and (
             not self._favorites_only or item.theme.id in self._favorites
         )
 
+    def _update_matching(self) -> None:
+        query = compile_query(self.search_entry.get_text())
+        self._matching = search_themes(query, self.by_id.values())
+
     def _on_search_changed(self, *_args) -> None:
-        self._query = compile_query(self.search_entry.get_text())
+        self._update_matching()
         self._filter.changed(Gtk.FilterChange.DIFFERENT)
         self._update_stack()
 
@@ -432,7 +433,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._update_stack()
 
     def show_toast(self, message: str) -> None:
-        self.toast_overlay.add_toast(Adw.Toast.new(message))
+        self.toast_overlay.add_toast(Adw.Toast(title=message, use_markup=False))
 
     def _update_current_button(self) -> None:
         current = self._current
@@ -474,7 +475,7 @@ class CursorsWindow(Adw.ApplicationWindow):
             self.favorites_button.set_active(False)
         if self.search_entry.get_text():
             self.search_entry.set_text("")
-            self._query = compile_query("")
+            self._update_matching()
             self._filter.changed(Gtk.FilterChange.DIFFERENT)
         if self.nav_view.get_visible_page() is not self.themes_page:
             self.nav_view.pop_to_tag("themes")
@@ -615,7 +616,7 @@ class CursorsWindow(Adw.ApplicationWindow):
             return GLib.SOURCE_REMOVE
         if not item.bound or item.token != token or list_item.get_item() is not item:
             return GLib.SOURCE_REMOVE
-        textures = tuple(to_texture(f, SAMPLE_SIZE) for f in frames)
+        textures = tuple(to_texture(f, _sample_size(f)) for f in frames)
         self._sample_cache[item.theme.id] = textures
         self._sample_cache.move_to_end(item.theme.id)
         while len(self._sample_cache) > self._sample_cache_size:
@@ -753,6 +754,13 @@ class ThemeCard(Gtk.Overlay):
             texture = textures[i] if i < len(textures) else None
             picture.set_paintable(texture)
             picture.set_visible(texture is not None)
+
+
+def _sample_size(frame: Frame) -> int:
+    """Size to draw a sample at; oversized images would stretch the gallery and the window."""
+    width, height, _x, _y = scaled(frame, SAMPLE_SIZE)
+    largest = max(width, height)
+    return SAMPLE_SIZE if largest < SAMPLE_SIZE * 2 else SAMPLE_SIZE * SAMPLE_SIZE // largest
 
 
 def _item(list_item: Gtk.ListItem) -> ThemeItem:

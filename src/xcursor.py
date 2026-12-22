@@ -112,10 +112,8 @@ def scaled(frame: Frame, size: int) -> tuple[int, int, int, int]:
     """Width, height and hotspot of `frame` drawn at nominal `size`."""
     if frame.size <= 0:
         raise ValueError("cursor image has no nominal size")
-    base = frame.size
-    max_dim = max(frame.width, frame.height)
-    if max_dim >= base * 2:
-        base = max_dim
+    # Some themes declare a nominal size of 1; use the image size for those.
+    base = frame.size if frame.size >= 8 else max(frame.width, frame.height)
     if size == base:
         return frame.width, frame.height, frame.xhot, frame.yhot
     factor = size / base

@@ -2,12 +2,14 @@
 
 import json
 import os
-import shlex
 import subprocess
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from gettext import gettext as _
 from pathlib import Path
+
+from .storage import write_atomic
 
 MODES = ("auto", "command", "script")
 
@@ -27,9 +29,9 @@ PRESET_COMMANDS = {
     "kde": (
         "bin=$(command -v kwriteconfig6 || command -v kwriteconfig5) || "
         '{ echo "kwriteconfig6/5 not found" >&2; exit 1; }; '
-        '"$bin" --file kcminputrc --group Mouse --key cursorTheme {theme} && '
-        '"$bin" --file kcminputrc --group Mouse --key cursorSize {size} && '
+        # Skips applying when kcminputrc already names the theme, so it has to run first.
         "plasma-apply-cursortheme {theme} --size {size} && "
+        '"$bin" --file kcminputrc --group Mouse --key cursorSize {size} && '
         "if command -v dbus-send >/dev/null 2>&1; then "
         "dbus-send --session --type=signal /KGlobalSettings "
         "org.kde.KGlobalSettings.notifyChange int32:5 int32:0; fi"
@@ -79,13 +81,12 @@ def load_settings(path: Path | None = None) -> ApplySettings:
 
 def save_settings(settings: ApplySettings, path: Path | None = None) -> Path:
     target = default_settings_path() if path is None else path
-    target.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "mode": settings.mode,
         "command": settings.command,
         "script": settings.script,
     }
-    target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    write_atomic(target, json.dumps(payload, indent=2) + "\n")
     return target
 
 
@@ -150,8 +151,29 @@ def command_preview(settings: ApplySettings, desktop: str = "") -> str:
     return f"{raw} {{theme}} {{size}}"
 
 
-def expand_command(template: str, theme: str, size: int) -> str:
-    return template.replace("{theme}", shlex.quote(theme)).replace("{size}", str(int(size)))
+def expand_command(template: str, size: int) -> str:
+    """Fill in the placeholders; the theme is read from CURSORS_THEME, never pasted as code."""
+    reference = {"": '"$CURSORS_THEME"', '"': "${CURSORS_THEME}", "'": "'\"$CURSORS_THEME\"'"}
+    out = []
+    quote = ""
+    i = 0
+    while i < len(template):
+        if template.startswith("{theme}", i):
+            out.append(reference[quote])
+            i += len("{theme}")
+            continue
+        char = template[i]
+        if char == "\\" and quote != "'":
+            out.append(template[i : i + 2])
+            i += 2
+            continue
+        if char == quote:
+            quote = ""
+        elif not quote and char in "'\"":
+            quote = char
+        out.append(char)
+        i += 1
+    return "".join(out).replace("{size}", str(int(size)))
 
 
 def build_argv(
@@ -174,7 +196,7 @@ def build_argv(
         template = settings.command.strip()
         if not template:
             raise ValueError(_("Enter a command"))
-        return ["/bin/sh", "-c", expand_command(template, theme, size)]
+        return ["/bin/sh", "-c", expand_command(template, size)]
     if mode == "script":
         raw = settings.script.strip()
         if not raw:
@@ -194,7 +216,21 @@ def build_argv(
             raise ValueError(_("Script is not executable: {path}").format(path=path))
         return [str(path), theme, str(size)]
     template = PRESET_COMMANDS[mode]
-    return ["/bin/sh", "-c", expand_command(template, theme, size)]
+    return ["/bin/sh", "-c", expand_command(template, size)]
+
+
+def host_environment(env: Mapping[str, str]) -> dict[str, str]:
+    """The environment without the values AppRun set for the app itself."""
+    prefix = "CURSORS_ORIG_"
+    result = {key: value for key, value in env.items() if not key.startswith(prefix)}
+    for key, value in env.items():
+        if key.startswith(prefix):
+            name = key.removeprefix(prefix)
+            if value:
+                result[name] = value
+            else:
+                result.pop(name, None)
+    return result
 
 
 def run_apply(
@@ -220,13 +256,17 @@ def run_apply(
             f"--env=CURSORS_SIZE={size}",
             *argv,
         ]
-    run_env = dict(os.environ if env is None else env)
+    run_env = host_environment(os.environ if env is None else env)
     run_env["CURSORS_THEME"] = theme
     run_env["CURSORS_SIZE"] = str(size)
-    return subprocess.run(
-        argv,
-        capture_output=True,
-        text=True,
-        env=run_env,
-        timeout=timeout,
-    )
+    # Files, because pipes stay open until background processes the command started exit.
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        result = subprocess.run(argv, stdout=out, stderr=err, env=run_env, timeout=timeout)
+        out.seek(0)
+        err.seek(0)
+        return subprocess.CompletedProcess(
+            argv,
+            result.returncode,
+            out.read().decode("utf-8", "replace"),
+            err.read().decode("utf-8", "replace"),
+        )

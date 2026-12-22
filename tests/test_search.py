@@ -1,8 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import time
 from pathlib import Path
 
-from cursors.themes import Theme, compile_query, find_theme, matches_query, matches_theme
+from cursors.themes import (
+    Theme,
+    compile_query,
+    find_theme,
+    matches_query,
+    matches_theme,
+    search_themes,
+)
 
 
 def _theme(theme_id: str, name: str) -> Theme:
@@ -48,3 +56,18 @@ def test_find_theme_by_id_or_display_name_casefold():
     assert find_theme(themes, "adwaita").id == "Adwaita"
     assert find_theme(themes, "bibata modern").id == "Bibata"
     assert find_theme(themes, "missing") is None
+
+
+def test_find_theme_prefers_id_over_display_name():
+    themes = [_theme("Bibata-Copy", "Bibata"), _theme("bibata", "Lower"), _theme("Bibata", "Real")]
+    assert find_theme(themes, "Bibata").name == "Real"
+    assert find_theme(themes, "BIBATA").name == "Lower"
+
+
+def test_search_themes_stops_slow_regex():
+    themes = [_theme("a" * 40, "a" * 40), _theme("Bibata", "Bibata")]
+    assert search_themes(compile_query("/^bib/"), themes) == {"Bibata"}
+    assert search_themes(compile_query("bib"), themes) == {"Bibata"}
+    start = time.monotonic()
+    assert search_themes(compile_query("/(.+)+!/"), themes, timeout=0.1) == set()
+    assert time.monotonic() - start < 2

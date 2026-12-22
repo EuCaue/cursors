@@ -2,6 +2,7 @@
 
 from cursors.current_theme import (
     CurrentCursor,
+    _gio_settings_cursor,
     detect_current_theme,
     detect_from_environment,
     parse_default_index,
@@ -100,3 +101,7 @@ def test_flatpak_unknown_desktop_uses_environment(tmp_path):
     assert detect_current_theme(env=env, home=tmp_path, flatpak=True) == CurrentCursor(
         "Bibata", 32, "Hyprcursor environment"
     )
+
+
+def test_missing_gsettings_schema_does_not_abort():
+    assert _gio_settings_cursor("io.github.eucaue.cursors.Missing", "Test") is None

@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import signal
 import tempfile
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -253,16 +254,37 @@ def matches_query(query: Query, theme: Theme) -> bool:
     return True
 
 
+def _search_timed_out(*_args) -> None:
+    raise TimeoutError
+
+
+def search_themes(query: Query, themes: Iterable[Theme], timeout: float = 1.0) -> set[str]:
+    """IDs of the matching themes; none if a regex takes too long. Main thread only."""
+    if all(term.pattern is None for term in query):
+        return {t.id for t in themes if matches_query(query, t)}
+    # Python's regex engine has no timeout, but it does stop when a signal handler raises.
+    previous = signal.signal(signal.SIGALRM, _search_timed_out)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, timeout)
+        try:
+            return {t.id for t in themes if matches_query(query, t)}
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+    except TimeoutError:
+        return set()
+    finally:
+        signal.signal(signal.SIGALRM, previous)
+
+
 def matches_theme(query: str, theme: Theme) -> bool:
     return matches_query(compile_query(query), theme)
 
 
 def find_theme(themes: Iterable[Theme], identifier: str) -> Theme | None:
     target = identifier.casefold()
-    for theme in themes:
-        if theme.folded_id == target or theme.folded_name == target:
-            return theme
-    return None
+    matches = [t for t in themes if target in (t.folded_id, t.folded_name)]
+    # Forks often keep the original display name, so an ID match wins.
+    return min(matches, key=lambda t: (t.id != identifier, t.folded_id != target), default=None)
 
 
 def _real(path: Path) -> Path | None:
