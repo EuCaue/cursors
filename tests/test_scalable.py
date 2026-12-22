@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,8 @@ from cursors.scalable import (
     Status,
     ThemeSvgs,
     draw,
+    draw_all,
+    draw_shape,
     shape_names,
     size_hint,
     subtitle,
@@ -344,3 +347,38 @@ def test_text_without_status():
     assert size_hint({}, None, False) == ""
     assert subtitle({}) == ""
     assert subtitle({Format.DESKTOP: Status.PARTLY}) == "Partly Scalable"
+
+
+def a_shape(theme_dir: Path, name: str, frames=None):
+    desktop_shape(theme_dir, name, frames)
+    shape = desktop(theme_dir, name)
+    assert shape is not None
+    return shape
+
+
+def test_draw_shape_scale(tmp_path):
+    frames = draw_shape(a_shape(tmp_path, "default"), 32, 2)
+    assert [f.size for f in frames] == [64]
+
+
+def test_draw_shape_animation_cap(tmp_path, monkeypatch):
+    animated = a_shape(tmp_path, "wait", [entry(delay=30), entry("b.svg", delay=30)])
+    assert [f.size for f in draw_shape(animated, 32, 2)] == [64, 64]
+    monkeypatch.setattr(scalable, "MAX_ANIMATION_BYTES", 1)
+    assert [f.size for f in draw_shape(animated, 32, 2)] == [32, 32]
+    assert [f.size for f in draw_shape(a_shape(tmp_path, "default"), 32, 2)] == [64]
+
+
+def test_draw_all_stops_when_cancelled(tmp_path):
+    shape = a_shape(tmp_path, "default")
+    answers = iter([True, False, True])
+    drawn = draw_all([(Path("a"), shape), (Path("b"), shape)], 32, 1, lambda: next(answers))
+    assert [path for path, _frames in drawn] == [Path("a")]
+
+
+def test_draw_all_skips_broken_shape(tmp_path, capsys):
+    shape = a_shape(tmp_path, "default")
+    broken = (replace(shape[0], data=b"nope"),)
+    drawn = draw_all([(Path("a"), broken), (Path("b"), shape)], 32, 1, lambda: True)
+    assert [path for path, _frames in drawn] == [Path("b")]
+    assert "cursors: a: " in capsys.readouterr().err

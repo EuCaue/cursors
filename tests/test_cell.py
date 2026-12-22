@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import pytest
+from gi.repository import Gtk
+
 from cursors.cursor_cell import accessible_label
 from cursors.xcursor import Frame
 
@@ -16,3 +19,15 @@ def test_cursor_for_non_native_size_with_hotspot_on_edge():
 
     frame = Frame(24, 24, 24, 23, 23, 0, bytes(24 * 24 * 4))
     assert cursor_for(frame, 8) is not None
+
+
+@pytest.mark.skipif(not Gtk.init_check(), reason="needs a display")
+def test_vector_frame_has_no_scaled_tooltip():
+    from cursors.cursor_cell import CursorCell
+
+    cell = CursorCell("Default", "default")
+    pixels = bytes(48 * 48 * 4)
+    cell.set_frames([Frame(48, 48, 48, 0, 0, 0, pixels)], 24)
+    assert cell.get_tooltip_text() == "default · Scaled from 48 px"
+    cell.set_frames([Frame(48, 48, 48, 0, 0, 0, pixels, vector=True)], 24)
+    assert cell.get_tooltip_text() == "default"

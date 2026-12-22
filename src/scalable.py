@@ -4,10 +4,11 @@ import json
 import math
 import re
 import stat
+import sys
 import tomllib
 import zipfile
 import zlib
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from enum import Enum, IntEnum
 from gettext import gettext as _
@@ -37,6 +38,7 @@ MAX_SVG_BYTES = 4 * 1024 * 1024
 MAX_FRAMES = 512
 MAX_SIDE = 4096
 MAX_DELAY = 60_000
+MAX_ANIMATION_BYTES = 64 * 1024 * 1024
 
 _IMAGE = re.compile(rb"<(?:\w+:)?image[\s/>]")
 _BAD_THEME = (
@@ -264,6 +266,34 @@ def draw(frame: SvgFrame, size: int) -> Frame:
         bytes(surface.get_data()),
         vector=True,
     )
+
+
+def draw_shape(shape: Shape, size: int, scale: int) -> list[Frame]:
+    """Every frame for a screen with `scale` device pixels per pixel."""
+    first = shape[0]
+    side = size * scale / first.nominal_size
+    if len(shape) > 1 and first.width * first.height * side**2 * 4 * len(shape) > (
+        MAX_ANIMATION_BYTES
+    ):
+        scale = 1
+    return [draw(frame, size * scale) for frame in shape]
+
+
+def draw_all(
+    shapes: Iterable[tuple[Path, Shape]],
+    size: int,
+    scale: int,
+    should_continue: Callable[[], bool],
+) -> Iterator[tuple[Path, list[Frame]]]:
+    for path, shape in shapes:
+        if not should_continue():
+            return
+        try:
+            frames = draw_shape(shape, size, scale)
+        except (ValueError, MemoryError, cairo.Error) as e:
+            print(f"cursors: {path}: {e}", file=sys.stderr)
+            continue
+        yield path, frames
 
 
 def shape_names(path: Path, name: str) -> list[str]:
