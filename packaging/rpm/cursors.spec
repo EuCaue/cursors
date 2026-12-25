@@ -1,7 +1,7 @@
 %global appid io.github.eucaue.cursors
 
 Name:           cursors
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        View installed cursor themes
 License:        GPL-3.0-or-later
@@ -53,5 +53,8 @@ theme's cursors.
 %{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
 
 %changelog
+* Fri Dec 25 2026 caue <souzacaue@proton.me> - 0.2.0-1
+- Apply themes, favorites, history, fuzzy search and theme page preferences.
+
 * Wed Dec 09 2026 caue <souzacaue@proton.me> - 0.1.0-1
 - First release
