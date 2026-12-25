@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import pytest
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
 
 from cursors.cursor_cell import accessible_label
 from cursors.xcursor import Frame
 
-needs_display = pytest.mark.skipif(not Gtk.init_check(), reason="needs a display")
+# init_check() succeeds without a display, and a widget made then crashes.
+needs_display = pytest.mark.skipif(
+    not Gtk.init_check() or Gdk.Display.get_default() is None, reason="needs a display"
+)
 
 
 def test_accessible_label():
