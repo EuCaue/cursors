@@ -3,6 +3,7 @@ data/io.github.eucaue.cursors.desktop.in
 data/io.github.eucaue.cursors.metainfo.xml.in
 src/apply_theme.py
 src/cursor_cell.py
+src/history_dialog.py
 src/main.py
 src/names.py
 src/preferences.py

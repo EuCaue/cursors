@@ -35,6 +35,7 @@ class SearchTerm:
     negate: bool
     pattern: re.Pattern[str] | None
     folded: str = ""
+    error: str = ""  # why a /regex/ term did not compile; it then matches as plain text
 
 
 Query = tuple[SearchTerm, ...]
@@ -226,16 +227,17 @@ def compile_query(query: str) -> Query:
         if negate:
             token = token[1:]
         pattern = None
+        error = ""
         if len(token) >= 2 and token.startswith("/") and token.endswith("/"):
             text = token[1:-1]
             try:
                 pattern = re.compile(text, re.IGNORECASE)
-            except re.error:
-                pattern = None
+            except re.error as e:
+                error = str(e)
         else:
             text = token
         folded = text.casefold() if pattern is None else ""
-        terms.append(SearchTerm(text, negate, pattern, folded))
+        terms.append(SearchTerm(text, negate, pattern, folded, error))
     return tuple(terms)
 
 

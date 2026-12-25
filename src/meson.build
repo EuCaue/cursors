@@ -33,6 +33,8 @@ install_data(
         'current_theme.py',
         'cursor_cell.py',
         'favorites.py',
+        'history.py',
+        'history_dialog.py',
         'main.py',
         'names.py',
         'onboarding.py',

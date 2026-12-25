@@ -35,6 +35,7 @@ class CursorsApplication(Adw.Application):
         self.set_accels_for_action("app.preferences", ["<Ctrl>comma"])
         self.set_accels_for_action("window.close", ["<Ctrl>w"])
         self.set_accels_for_action("win.search", ["<Ctrl>f"])
+        self.set_accels_for_action("win.history", ["<Ctrl>h"])
 
     def _on_shortcuts(self, *_args) -> None:
         builder = Gtk.Builder.new_from_resource("/io/github/eucaue/cursors/shortcuts-dialog.ui")
@@ -73,6 +74,8 @@ class CursorsApplication(Adw.Application):
             return
         dialog = ApplyPreferencesDialog()
         self._preferences_dialog = dialog
+        if isinstance(win, CursorsWindow):
+            dialog.connect("closed", lambda *_: win.preferences_changed())
         dialog.present(self.props.active_window)
 
     def _on_welcome(self, *_args) -> None:
