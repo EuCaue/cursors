@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 01:36-0300\n"
+"POT-Creation-Date: 2026-12-25 18:50-0300\n"
 "PO-Revision-Date: 2026-12-09 03:08-0300\n"
 "Last-Translator: EuCaue\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -78,7 +78,11 @@ msgid ""
 "History lists the themes you applied or opened and your recent searches. On "
 "a theme page you can hide the click points, and Preferences can also stop "
 "cursor animations and set a default cursor size."
-msgstr "O Histórico lista os temas que você aplicou ou abriu e as suas buscas recentes. Na página de um tema você pode ocultar os pontos de clique, e as Preferências também permitem parar as animações dos cursores e definir um tamanho padrão de cursor."
+msgstr ""
+"O Histórico lista os temas que você aplicou ou abriu e as suas buscas "
+"recentes. Na página de um tema você pode ocultar os pontos de clique, e as "
+"Preferências também permitem parar as animações dos cursores e definir um "
+"tamanho padrão de cursor."
 
 #: data/io.github.eucaue.cursors.metainfo.xml.in:14
 msgid ""
@@ -86,7 +90,11 @@ msgid ""
 "leading - is literal text, so -White finds names or IDs containing -White. "
 "Only /regex/ terms are regular expressions, and an invalid one shows its "
 "error under the search field."
-msgstr "A busca usa correspondência aproximada em nomes e IDs de temas. Use !termo para excluir temas. Um - inicial é texto literal, então -White encontra nomes ou IDs com -White. Apenas termos /regex/ são expressões regulares, e um termo inválido mostra o erro abaixo do campo de busca."
+msgstr ""
+"A busca usa correspondência aproximada em nomes e IDs de temas. Use !termo "
+"para excluir temas. Um - inicial é texto literal, então -White encontra "
+"nomes ou IDs com -White. Apenas termos /regex/ são expressões regulares, e "
+"um termo inválido mostra o erro abaixo do campo de busca."
 
 #: data/io.github.eucaue.cursors.metainfo.xml.in:15
 msgid ""
@@ -176,7 +184,34 @@ msgstr "Todos os temas de cursor instalados"
 msgid "Test area with the real pointer"
 msgstr "Área de teste com o ponteiro de verdade"
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:62
+#: data/io.github.eucaue.cursors.metainfo.xml.in:63
+msgid ""
+"Apply a theme from its page, with an automatic, command or script method"
+msgstr "Aplique um tema pela página dele, com método automático, comando ou script"
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:64
+msgid "See the current cursor theme and size, and jump to it in the gallery"
+msgstr "Veja o tema e o tamanho atuais do cursor e vá até ele na galeria"
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:65
+msgid "Mark favorite themes and filter the gallery by them"
+msgstr "Marque temas favoritos e filtre a galeria por eles"
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:66
+msgid ""
+"Search fuzzily, exclude terms and use regular expressions, with errors shown "
+"for invalid ones"
+msgstr "Busque com correspondência aproximada, exclua termos e use expressões regulares, com o erro exibido para as inválidas"
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:67
+msgid "History of applied themes, viewed themes and searches"
+msgstr "Histórico de temas aplicados, temas vistos e buscas"
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:68
+msgid "Hide the click points, stop animations and set a default cursor size"
+msgstr "Oculte os pontos de clique, pare as animações e defina um tamanho padrão de cursor"
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:74
 msgid ""
 "First release. Browse every installed cursor theme, see each cursor at any "
 "size with its click point and animation, and try the cursors with your own "

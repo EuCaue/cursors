@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cursors\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 01:36-0300\n"
+"POT-Creation-Date: 2026-12-25 18:50-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -147,7 +147,34 @@ msgstr ""
 msgid "Test area with the real pointer"
 msgstr ""
 
-#: data/io.github.eucaue.cursors.metainfo.xml.in:62
+#: data/io.github.eucaue.cursors.metainfo.xml.in:63
+msgid ""
+"Apply a theme from its page, with an automatic, command or script method"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:64
+msgid "See the current cursor theme and size, and jump to it in the gallery"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:65
+msgid "Mark favorite themes and filter the gallery by them"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:66
+msgid ""
+"Search fuzzily, exclude terms and use regular expressions, with errors shown "
+"for invalid ones"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:67
+msgid "History of applied themes, viewed themes and searches"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:68
+msgid "Hide the click points, stop animations and set a default cursor size"
+msgstr ""
+
+#: data/io.github.eucaue.cursors.metainfo.xml.in:74
 msgid ""
 "First release. Browse every installed cursor theme, see each cursor at any "
 "size with its click point and animation, and try the cursors with your own "
