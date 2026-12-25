@@ -90,6 +90,10 @@
                         <property name="maximum-size">400</property>
                         <property name="child">
                           <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">6</property>
+                            <child>
+                          <object class="GtkBox">
                             <property name="orientation">horizontal</property>
                             <property name="spacing">6</property>
                             <child>
@@ -153,6 +157,19 @@
                                     </property>
                                   </object>
                                 </property>
+                              </object>
+                            </child>
+                          </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="search_error">
+                                <property name="visible">False</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">True</property>
+                                <style>
+                                  <class name="caption"/>
+                                  <class name="error"/>
+                                </style>
                               </object>
                             </child>
                           </object>
@@ -280,6 +297,12 @@
       <item>
         <attribute name="label" translatable="yes">Show _Welcome</attribute>
         <attribute name="action">app.welcome</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_History</attribute>
+        <attribute name="action">win.history</attribute>
       </item>
     </section>
     <section>

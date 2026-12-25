@@ -49,6 +49,9 @@ class ApplySettings:
     mode: str = "auto"
     command: str = ""
     script: str = ""
+    show_hotspot: bool = True
+    animate: bool = True
+    default_size: int = 0  # 0: each theme's own default
 
 
 def default_settings_path(env: Mapping[str, str] | None = None, home: Path | None = None) -> Path:
@@ -76,7 +79,19 @@ def load_settings(path: Path | None = None) -> ApplySettings:
     script = data.get("script")
     if not isinstance(script, str):
         script = ""
-    return ApplySettings(mode, command, script)
+    show_hotspot = data.get("show_hotspot")
+    animate = data.get("animate")
+    default_size = data.get("default_size")
+    if type(default_size) is not int or not 8 <= default_size <= 256:
+        default_size = 0
+    return ApplySettings(
+        mode,
+        command,
+        script,
+        show_hotspot if isinstance(show_hotspot, bool) else True,
+        animate if isinstance(animate, bool) else True,
+        default_size,
+    )
 
 
 def save_settings(settings: ApplySettings, path: Path | None = None) -> Path:
@@ -85,6 +100,9 @@ def save_settings(settings: ApplySettings, path: Path | None = None) -> Path:
         "mode": settings.mode,
         "command": settings.command,
         "script": settings.script,
+        "show_hotspot": settings.show_hotspot,
+        "animate": settings.animate,
+        "default_size": settings.default_size,
     }
     write_atomic(target, json.dumps(payload, indent=2) + "\n")
     return target

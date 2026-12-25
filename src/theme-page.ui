@@ -39,6 +39,11 @@
                         </child>
                         <child type="end">
                           <object class="AdwLayoutSlot">
+                            <property name="id">hotspot</property>
+                          </object>
+                        </child>
+                        <child type="end">
+                          <object class="AdwLayoutSlot">
                             <property name="id">copy</property>
                           </object>
                         </child>
@@ -86,6 +91,11 @@
                         </child>
                         <child type="end">
                           <object class="AdwLayoutSlot">
+                            <property name="id">hotspot</property>
+                          </object>
+                        </child>
+                        <child type="end">
+                          <object class="AdwLayoutSlot">
                             <property name="id">copy</property>
                           </object>
                         </child>
@@ -125,6 +135,16 @@
                 <property name="tooltip-text" translatable="yes">Add to Favorites</property>
                 <accessibility>
                   <property name="label" translatable="yes">Add to Favorites</property>
+                </accessibility>
+              </object>
+            </child>
+            <child type="hotspot">
+              <object class="GtkToggleButton" id="hotspot_button">
+                <property name="icon-name">find-location-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Show Click Points</property>
+                <property name="action-name">theme.hotspot</property>
+                <accessibility>
+                  <property name="label" translatable="yes">Show Click Points</property>
                 </accessibility>
               </object>
             </child>

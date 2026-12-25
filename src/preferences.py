@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
+from dataclasses import replace
 from gettext import gettext as _
 from pathlib import Path
 
@@ -39,6 +40,43 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._is_flatpak = Path("/.flatpak-info").exists()
 
         page = Adw.PreferencesPage(title=_("General"), icon_name="preferences-system-symbolic")
+
+        appearance = Adw.PreferencesGroup(
+            title=_("Theme Pages"), description=_("How a theme's cursors are shown")
+        )
+        self._hotspot_row = Adw.SwitchRow(
+            title=_("Show Click _Points"),
+            subtitle=_("A dot marks where each cursor clicks"),
+            use_underline=True,
+            active=self._settings.show_hotspot,
+        )
+        self._animate_row = Adw.SwitchRow(
+            title=_("_Animate Cursors"),
+            use_underline=True,
+            active=self._settings.animate,
+        )
+        self._size_row = Adw.ExpanderRow(
+            title=_("Custom Default Si_ze"),
+            subtitle=_("Otherwise each theme opens at its own default size"),
+            use_underline=True,
+            show_enable_switch=True,
+            enable_expansion=bool(self._settings.default_size),
+            expanded=bool(self._settings.default_size),
+        )
+        self._size_spin = Adw.SpinRow.new_with_range(8, 256, 1)
+        self._size_spin.set_title(_("Size in Pixels"))
+        self._size_spin.set_value(self._settings.default_size or 32)
+        self._size_row.add_row(self._size_spin)
+        for row, signal in (
+            (self._hotspot_row, "notify::active"),
+            (self._animate_row, "notify::active"),
+            (self._size_row, "notify::enable-expansion"),
+            (self._size_spin, "notify::value"),
+        ):
+            row.connect(signal, self._save_fields)
+        for row in (self._hotspot_row, self._animate_row, self._size_row):
+            appearance.add(row)
+        page.add(appearance)
 
         self._mode_group = Adw.PreferencesGroup(
             title=_("Applying Cursor Themes"),
@@ -202,10 +240,19 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         return self._settings.mode
 
     def _selected_settings(self) -> ApplySettings:
-        return ApplySettings(
-            self._selected_mode(),
-            self._command_row.get_text(),
-            self._script_row.get_text(),
+        return self._settings_for(self._selected_mode())
+
+    def _settings_for(self, mode: str) -> ApplySettings:
+        return replace(
+            self._settings,
+            mode=mode,
+            command=self._command_row.get_text(),
+            script=self._script_row.get_text(),
+            show_hotspot=self._hotspot_row.get_active(),
+            animate=self._animate_row.get_active(),
+            default_size=(
+                int(self._size_spin.get_value()) if self._size_row.get_enable_expansion() else 0
+            ),
         )
 
     def _update_preview(self) -> None:
@@ -223,11 +270,7 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._validate()
 
     def _save(self, mode: str) -> None:
-        settings = ApplySettings(
-            mode,
-            self._command_row.get_text(),
-            self._script_row.get_text(),
-        )
+        settings = self._settings_for(mode)
         if settings == self._settings:
             return
         try:

@@ -13,6 +13,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
 from .current_theme import CurrentCursor, detect_current_theme, detect_gtk_cursor
 from .favorites import load_favorites, save_favorites
+from .history import KINDS, load_history, record, save_history
 from .onboarding import welcome_seen
 from .themes import (
     Theme,
@@ -50,6 +51,7 @@ class CursorsWindow(Adw.ApplicationWindow):
     themes_page: Adw.NavigationPage = Gtk.Template.Child()
     search_bar: Gtk.SearchBar = Gtk.Template.Child()
     search_entry: Gtk.SearchEntry = Gtk.Template.Child()
+    search_error: Gtk.Label = Gtk.Template.Child()
     stack: Gtk.Stack = Gtk.Template.Child()
     search_button: Gtk.ToggleButton = Gtk.Template.Child()
     empty_page: Adw.StatusPage = Gtk.Template.Child()
@@ -73,6 +75,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self._current_theme: Theme | None = None
         self._favorites = load_favorites()
         self._favorites_only = False
+        self._history = load_history()
         self._pool = ThreadPoolExecutor(max_workers=2)
         self._sample_cache: OrderedDict[str, tuple[Gdk.Texture, ...]] = OrderedDict()
         self._sample_cache_size = 512
@@ -96,6 +99,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self.search_bar.set_key_capture_widget(self)
         self.search_bar.connect("notify::search-mode-enabled", self._on_search_mode_changed)
         self.search_entry.connect("search-changed", self._on_search_changed)
+        self.search_entry.connect("activate", lambda *_: self._record_search())
         self.current_button.connect("clicked", self._on_current_clicked)
         self.favorites_button.connect("toggled", self._on_favorites_toggled)
         self.disable_favorites_button.connect("clicked", self._on_disable_favorites)
@@ -105,6 +109,9 @@ class CursorsWindow(Adw.ApplicationWindow):
         search = Gio.SimpleAction.new("search", None)
         search.connect("activate", self._on_search_action)
         self.add_action(search)
+        history = Gio.SimpleAction.new("history", None)
+        history.connect("activate", self._on_history_action)
+        self.add_action(history)
 
         self.stack.set_visible_child_name("loading")
         threading.Thread(target=self._load, daemon=True).start()
@@ -182,6 +189,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         # KDE's environment and hyprland.conf keep the old theme until the next session.
         self._current = CurrentCursor(theme_id, size, "Applied")
         self._current_theme = self.by_id.get(theme_id)
+        self._record("applied", [theme_id, size, int(GLib.get_real_time() / 1_000_000)])
         self._update_current_button()
         self._update_cards_current()
 
@@ -236,6 +244,59 @@ class CursorsWindow(Adw.ApplicationWindow):
     def _update_matching(self) -> None:
         query = compile_query(self.search_entry.get_text())
         self._matching = search_themes(query, self.by_id.values())
+        error = next((term.error for term in query if term.error), "")
+        message = _("Invalid regular expression: {error}").format(error=error) if error else ""
+        self.search_error.set_label(message)
+        self.search_error.set_visible(bool(error))
+        if error:
+            self.search_entry.add_css_class("error")
+        else:
+            self.search_entry.remove_css_class("error")
+        invalid = Gtk.AccessibleInvalidState.TRUE if error else Gtk.AccessibleInvalidState.FALSE
+        self.search_entry.update_state([Gtk.AccessibleState.INVALID], [int(invalid)])
+        self.search_entry.update_property([Gtk.AccessibleProperty.DESCRIPTION], [message])
+
+    def _record(self, kind: str, entry: list | str) -> None:
+        record(self._history, kind, entry)
+        self._save_history()
+
+    def _save_history(self) -> None:
+        try:
+            save_history(self._history)
+        except OSError as e:
+            print(f"cursors: history: {e}", file=sys.stderr)
+
+    def _record_search(self) -> None:
+        text = self.search_entry.get_text().strip()
+        if text:
+            self._record("searches", text)
+
+    def _on_history_action(self, *_args) -> None:
+        from .history_dialog import HistoryDialog
+
+        if not self._ready or isinstance(self.get_visible_dialog(), HistoryDialog):
+            return
+        HistoryDialog(
+            self._history, self.by_id, self.open_theme, self._search_for, self._clear_history
+        ).present(self)
+
+    def _search_for(self, text: str) -> None:
+        if self.nav_view.get_visible_page() is not self.themes_page:
+            self.nav_view.pop_to_tag("themes")
+        self.search_bar.set_search_mode(True)
+        self.search_entry.set_text(text)
+        self.search_entry.grab_focus()
+
+    def _clear_history(self) -> None:
+        self._history = {kind: [] for kind in KINDS}
+        self._save_history()
+
+    def preferences_changed(self) -> None:
+        from .theme_page import ThemePage
+
+        page = self.nav_view.get_visible_page()
+        if isinstance(page, ThemePage):
+            page.reload_preferences()
 
     def _on_search_changed(self, *_args) -> None:
         self._update_matching()
@@ -464,17 +525,20 @@ class CursorsWindow(Adw.ApplicationWindow):
         if isinstance(item, ThemeItem):
             self.open_theme(item.theme)
 
-    def open_theme(self, theme: Theme) -> None:
+    def open_theme(self, theme: Theme, size: int | None = None) -> None:
         from .theme_page import ThemePage
 
-        self.nav_view.push(
-            ThemePage(
-                theme,
-                self.by_id,
-                is_favorite=theme.id in self._favorites,
-                on_favorite_changed=self._set_favorite,
-            )
+        self._record_search()
+        self._record("viewed", theme.id)
+        page = ThemePage(
+            theme,
+            self.by_id,
+            is_favorite=theme.id in self._favorites,
+            on_favorite_changed=self._set_favorite,
         )
+        if size is not None:
+            page.set_size(size)
+        self.nav_view.push(page)
 
     def _on_page_changed(self, *_args) -> None:
         on_gallery = self.nav_view.get_visible_page() is self.themes_page

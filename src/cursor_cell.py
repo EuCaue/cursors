@@ -8,6 +8,7 @@ from gi.repository import Gdk, GLib, Gtk
 from .xcursor import Frame, scaled, to_texture
 
 _DOT = 4
+animate = True  # the Animate Cursors preference; set by the theme page
 
 
 def accessible_label(label: str, frame: Frame | None, animated: bool, size: int = 0) -> str:
@@ -20,7 +21,7 @@ def accessible_label(label: str, frame: Frame | None, animated: bool, size: int 
 
 def animations_enabled() -> bool:
     settings = Gtk.Settings.get_default()
-    return settings is None or settings.props.gtk_enable_animations
+    return animate and (settings is None or settings.props.gtk_enable_animations)
 
 
 def cursor_for(frame: Frame, size: int) -> Gdk.Cursor:
@@ -45,6 +46,7 @@ class CursorCell(Gtk.Box):
         self._cursors: dict[int, Gdk.Cursor] = {}  # built on hover: scaling costs CPU
         self._size = 0
         self._hovered = False
+        self._hotspot = True
         self._index = 0
         self._timer = 0
 
@@ -107,6 +109,10 @@ class CursorCell(Gtk.Box):
         if self.get_mapped():
             self._start()
 
+    def set_hotspot(self, visible: bool) -> None:
+        self._hotspot = visible
+        self._dot.set_visible(visible and bool(self._frames))
+
     def set_missing(self) -> None:
         self._clear(_("Missing"))
         self.update_property(
@@ -141,7 +147,7 @@ class CursorCell(Gtk.Box):
         width, height, xhot, yhot = scaled(self._frames[index], self._size)
         self._picture.set_paintable(self._textures[index])
         self._picture.set_size_request(width, height)
-        self._dot.set_visible(True)
+        self._dot.set_visible(self._hotspot)
         self._dot.set_margin_start(max(0, xhot - _DOT // 2))
         self._dot.set_margin_top(max(0, yhot - _DOT // 2))
         if self._hovered:

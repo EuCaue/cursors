@@ -71,3 +71,8 @@ def test_search_themes_stops_slow_regex():
     start = time.monotonic()
     assert search_themes(compile_query("/(.+)+!/"), themes, timeout=0.1) == set()
     assert time.monotonic() - start < 2
+
+
+def test_invalid_regex_reports_its_error():
+    assert [term.error for term in compile_query("/a+/ plain /[/")][:2] == ["", ""]
+    assert compile_query("/[/")[0].error

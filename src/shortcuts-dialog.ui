@@ -13,6 +13,12 @@
         </child>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes">History</property>
+            <property name="accelerator">&lt;Control&gt;h</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title" translatable="yes">Back</property>
             <property name="accelerator">&lt;Alt&gt;Left Escape</property>
           </object>

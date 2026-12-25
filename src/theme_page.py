@@ -3,12 +3,14 @@
 import os
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from gettext import gettext as _
 from pathlib import Path
 
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
-from .apply_theme import load_settings, run_apply
+from . import cursor_cell
+from .apply_theme import load_settings, run_apply, save_settings
 from .cursor_cell import CursorCell
 from .names import LABELS, OTHERS_TITLE, SECTIONS
 from .scalable import (
@@ -69,8 +71,10 @@ class ThemePage(Adw.NavigationPage):
         # (cell, path, note); path None means missing
         self._cells: list[tuple[CursorCell, Path | None, str | None]] = []
 
+        settings = load_settings()
+        cursor_cell.animate = settings.animate
         self._sizes = [s for s in theme_sizes(theme, by_id) if s >= MIN_SIZE]
-        self._build_size_picker()
+        self._build_size_picker(settings.default_size)
         self._apply_action = Gio.SimpleAction.new("apply", None)
         self._apply_action.connect("activate", self._on_apply_clicked)
         self.favorite_button.set_active(is_favorite)
@@ -78,9 +82,15 @@ class ThemePage(Adw.NavigationPage):
         self._update_favorite_button()
         copy_name = Gio.SimpleAction.new("copy-name", None)
         copy_name.connect("activate", lambda *_args: self._copy_name())
+        self._show_hotspot = settings.show_hotspot
+        self._hotspot_action = Gio.SimpleAction.new_stateful(
+            "hotspot", None, GLib.Variant.new_boolean(settings.show_hotspot)
+        )
+        self._hotspot_action.connect("change-state", self._on_hotspot_changed)
         actions = Gio.SimpleActionGroup()
         actions.add_action(self._apply_action)
         actions.add_action(copy_name)
+        actions.add_action(self._hotspot_action)
         self.insert_action_group("theme", actions)
 
         for title, names in SECTIONS:
@@ -115,6 +125,25 @@ class ThemePage(Adw.NavigationPage):
                 path: cell.cursor_name for cell, path, _note in self._cells if path is not None
             }
             threading.Thread(target=self._load_shapes, args=(names,), daemon=True).start()
+
+    def _on_hotspot_changed(self, action: Gio.SimpleAction, state: GLib.Variant) -> None:
+        action.set_state(state)
+        self._show_hotspot = state.get_boolean()
+        for cell, _path, _note in self._cells:
+            cell.set_hotspot(self._show_hotspot)
+        try:
+            save_settings(replace(load_settings(), show_hotspot=self._show_hotspot))
+        except OSError:
+            self._show_toast(_("Could not save settings"))
+
+    def reload_preferences(self) -> None:
+        settings = load_settings()
+        cursor_cell.animate = settings.animate
+        self._show_hotspot = settings.show_hotspot
+        self._hotspot_action.set_state(GLib.Variant.new_boolean(settings.show_hotspot))
+        for cell, _path, _note in self._cells:
+            cell.set_hotspot(settings.show_hotspot)
+        self._apply_size()  # restarts or stops the animations
 
     def _load_shapes(self, names: dict[Path, str]) -> None:
         themes: dict[Path, ThemeSvgs] = {}
@@ -264,8 +293,10 @@ class ThemePage(Adw.NavigationPage):
             GLib.source_remove(self._pending)
             self._commit_size()
 
-    def _build_size_picker(self) -> None:
-        if self._sizes:
+    def _build_size_picker(self, preferred: int) -> None:
+        if preferred:
+            self.size = preferred
+        elif self._sizes:
             self.size = default_size(self._sizes)
         self._adjustment = Gtk.Adjustment(
             value=self.size,
@@ -359,6 +390,7 @@ class ThemePage(Adw.NavigationPage):
 
     def _add_cell(self, box: Gtk.FlowBox, label: str, tooltip: str, path, note) -> None:
         cell = CursorCell(label, tooltip)
+        cell.set_hotspot(self._show_hotspot)
         box.append(cell)
         self._cells.append((cell, path, note))
 
