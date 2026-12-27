@@ -19,6 +19,9 @@
 <a href="#">
   <img src="https://img.shields.io/badge/python-3.11+-blue" alt="Python" />
 </a>
+<a href="https://ko-fi.com/eucaue">
+  <img src="https://img.shields.io/badge/Ko--fi-support-ff5f5f?logo=kofi&logoColor=white" alt="Ko-fi" />
+</a>
 <br><br>
 <p>See every cursor of every installed theme.</p>
 </div>
