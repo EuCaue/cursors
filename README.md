@@ -35,14 +35,12 @@
 
 ## Features
 
-- Browse every installed cursor theme in one gallery
-- See every cursor of a theme, animated, with a dot on the exact click point
-- Preview any size from 8 to 256 px
-- Try a theme with your real pointer in the test area, without applying it
-- Apply a theme from its page, or with your own command or script
-- Search by name or ID, with `!term` to exclude and `/regex/` for regular expressions
-- Keep favorites and a history of applied themes, opened themes and searches
-- Reads Xcursor themes, the SVG format of GNOME 51 and Plasma 6.2, and Hyprcursor themes
+- Every installed cursor theme in one gallery, with search and favorites
+- Every cursor of a theme, animated, with its click point
+- Any size from 8 to 256 px
+- A test area that uses your real pointer
+- Apply a theme without leaving the app
+- Xcursor, SVG (GNOME 51, Plasma 6.2) and Hyprcursor themes
 
 ## Screenshots
 
@@ -97,35 +95,37 @@ flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.cursors
 
 In [Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal), the same thing is adding `~/.icons:ro` under **Filesystem > Other files**.
 
-## Search
+## Applying a theme
 
-Search matches names and IDs fuzzily, so `catpaw` finds `Cat Paw`. `!term` excludes themes. A leading `-` is literal text: `-White` finds names or IDs containing `-White`. Only `/regex/` terms are regular expressions.
+Open a theme and click **Apply**. The automatic method covers GNOME, Cinnamon, MATE, KDE Plasma, Xfce and Hyprland. On other desktops, set your own command or script in **Preferences**.
 
-## Applying a cursor theme
+<details>
+<summary>Flatpak: allow applying</summary>
 
-Choose the apply method in **Preferences** (`Ctrl+,`), then apply a theme from its page.
-
-- **Automatic** maps the detected desktop to gsettings (GNOME, Cinnamon, MATE), KDE Plasma, Xfce or Hyprland. Sway and desktops without a mapping need one of the other two.
-- **Custom command** runs your command with the `{theme}` and `{size}` placeholders filled in, for example `my-cursor-theme {theme} {size}`.
-- **Custom script** runs your script with the theme ID and size as arguments. The **Script Guide** in Preferences has an example.
-
-Commands and scripts also receive the `CURSORS_THEME` and `CURSORS_SIZE` environment variables.
-
-On Hyprland, the automatic command runs `hyprctl setcursor` and needs a Hyprcursor-compatible theme. Legacy XCursor themes need a custom command that sets `XCURSOR_THEME` and `XCURSOR_SIZE` and reloads Hyprland.
-
-### With the Flatpak
-
-Applying a theme runs a command on the host, so the Flatpak needs this permission. Restart Cursors after running it:
+Applying runs a command on the host, so the Flatpak needs this permission. Restart Cursors after running it:
 
 ```sh
 flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.eucaue.cursors
 ```
 
-**Warning:** this lets the Flatpak run commands on your host, including the custom command or script you configure. Grant it only if you trust both. Custom script paths refer to host paths, not paths inside the sandbox.
+**Warning:** this lets the Flatpak run commands on your host, including your custom command or script.
+
+</details>
+
+<details>
+<summary>Custom commands, scripts and Hyprland</summary>
+
+A custom command can use `{theme}` and `{size}`, for example `my-cursor-theme {theme} {size}`. A custom script gets the theme ID and size as arguments. Both receive `CURSORS_THEME` and `CURSORS_SIZE`. In the Flatpak, script paths are host paths.
+
+On Hyprland, the automatic method runs `hyprctl setcursor` and needs a Hyprcursor theme. For XCursor themes, use a custom command that sets `XCURSOR_THEME` and `XCURSOR_SIZE` and reloads Hyprland.
+
+</details>
+
+## Search
+
+`catpaw` finds `Cat Paw`, `!grey` excludes, and `/white$/` is a regular expression.
 
 ## Building
-
-With Flatpak, using [`just`](https://just.systems):
 
 ```sh
 flatpak install flathub org.gnome.Sdk//51 org.gnome.Platform//51
@@ -133,19 +133,9 @@ just install && just run
 ```
 
 <details>
-<summary>Without <code>just</code></summary>
+<summary>Without Flatpak</summary>
 
-```sh
-flatpak-builder --user --install --force-clean _build io.github.eucaue.cursors.json
-flatpak run io.github.eucaue.cursors
-```
-
-</details>
-
-<details>
-<summary>Natively</summary>
-
-Requirements: GTK 4.12+, LibAdwaita 1.8+, librsvg, PyGObject, pycairo and Python 3.11+.
+Needs GTK 4.12+, LibAdwaita 1.8+, librsvg, PyGObject, pycairo and Python 3.11+.
 
 ```sh
 # Fedora
@@ -153,46 +143,15 @@ sudo dnf install gtk4-devel libadwaita-devel meson gettext desktop-file-utils py
 
 # Ubuntu / Debian
 sudo apt install libgtk-4-dev libadwaita-1-dev meson gettext desktop-file-utils python3-gi python3-gi-cairo gir1.2-adw-1 gir1.2-rsvg-2.0
+
+just run-native
 ```
-
-Then `just run-native`, or by hand:
-
-```sh
-meson setup build
-meson compile -C build
-sudo meson install -C build
-cursors
-```
-
-</details>
-
-<details>
-<summary>AppImage and Flathub manifest</summary>
-
-`just appimage` builds the AppImage inside an Ubuntu 26.04 container, so it needs `podman`.
-
-`just flathub-manifest <tag>` generates the release manifest Flathub uses. It swaps the dev manifest's `type: dir` source for a git source.
 
 </details>
 
 ## Contributing
 
-Contributions are welcome!
-
-Cursors uses [`uv`](https://docs.astral.sh/uv/) for Python tooling:
-
-```sh
-# Sync the virtual environment with dev dependencies
-uv sync --group dev
-
-# Run the tests
-just test
-
-# Run Ruff and Pyright
-just lint
-```
-
-Open an issue or pull request at [github.com/eucaue/cursors](https://github.com/eucaue/cursors). Every pull request runs the CI checks.
+Issues and pull requests are welcome. `uv sync --group dev` sets up the environment, then `just test` runs the tests and `just lint` runs Ruff and Pyright.
 
 ## License
 
