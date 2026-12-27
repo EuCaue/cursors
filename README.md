@@ -27,11 +27,7 @@
 <img alt="Cursors showing every cursor of a theme with its click point" src="screenshots/theme.png" style="max-width: 100%; height: auto;" />
 </div>
 
-<div align="center">
-<a href="screenshots/showcase.mp4">
-<img alt="Cursors showcase video" src="screenshots/showcase-poster.png" width="480" />
-</a>
-</div>
+https://github.com/user-attachments/assets/446a98fc-dc72-4efa-b324-ba7053181952
 
 ## Features
 
