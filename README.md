@@ -85,15 +85,16 @@ sudo apt install ./cursors_*.deb
 chmod +x Cursors-x86_64.AppImage && ./Cursors-x86_64.AppImage
 ```
 
-### Themes in `~/.icons` with the Flatpak
+<details>
+<summary>Flatpak: show themes from <code>~/.icons</code></summary>
 
-The Flatpak reads `~/.local/share/icons` and the system folders. To also show themes from `~/.icons`, run this once and restart Cursors:
+The Flatpak reads `~/.local/share/icons` and the system folders. For `~/.icons`, run this once and restart Cursors:
 
 ```sh
 flatpak override --user --filesystem=~/.icons:ro io.github.eucaue.cursors
 ```
 
-In [Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal), the same thing is adding `~/.icons:ro` under **Filesystem > Other files**.
+</details>
 
 ## Applying a theme
 
