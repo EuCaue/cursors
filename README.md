@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License" />
 </a>
 <a href="https://github.com/eucaue/cursors/releases">
-  <img src="https://img.shields.io/badge/version-0.2.0-blue" alt="Version" />
+  <img src="https://img.shields.io/badge/version-0.2.1-blue" alt="Version" />
 </a>
 <a href="#">
   <img src="https://img.shields.io/badge/GTK-4.12+-blue" alt="GTK" />

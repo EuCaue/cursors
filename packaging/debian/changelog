@@ -1,3 +1,11 @@
+cursors (0.2.1) unstable; urgency=medium
+
+  * Support LibAdwaita 1.5 for Ubuntu 24.04 and Debian 13.
+  * Add fallbacks for newer Adwaita widgets and fix the narrow theme layout.
+  * Require gobject-introspection in the RPM.
+
+ -- caue <souzacaue@proton.me>  Tue, 29 Dec 2026 06:00:00 +0000
+
 cursors (0.2.0) unstable; urgency=medium
 
   * Apply themes, favorites, history, fuzzy search and theme page preferences.

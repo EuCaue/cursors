@@ -1,7 +1,7 @@
 %global appid io.github.eucaue.cursors
 
 Name:           cursors
-Version:        0.2.0
+Version:        0.2.1
 Release:        1%{?dist}
 Summary:        View installed cursor themes
 License:        GPL-3.0-or-later
@@ -15,12 +15,12 @@ BuildRequires:  desktop-file-utils
 BuildRequires:  appstream
 BuildRequires:  python3-devel
 BuildRequires:  gtk4-devel >= 4.12.0
-BuildRequires:  libadwaita-devel >= 1.8.0
+BuildRequires:  libadwaita-devel >= 1.5.0
 Requires:       python3-gobject
 Requires:       python3-cairo
 Requires:       gobject-introspection
 Requires:       gtk4 >= 4.12.0
-Requires:       libadwaita >= 1.8.0
+Requires:       libadwaita >= 1.5.0
 Requires:       librsvg2
 
 %description
@@ -54,6 +54,11 @@ theme's cursors.
 %{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
 
 %changelog
+* Tue Dec 29 2026 caue <souzacaue@proton.me> - 0.2.1-1
+- Support LibAdwaita 1.5 for Ubuntu 24.04 and Debian 13
+- Add fallbacks for newer Adwaita widgets and fix the narrow theme layout
+- Require gobject-introspection in the RPM
+
 * Fri Dec 25 2026 caue <souzacaue@proton.me> - 0.2.0-1
 - Apply themes, favorites, history, fuzzy search and theme page preferences.
 
