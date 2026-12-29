@@ -38,11 +38,23 @@ class CursorsApplication(Adw.Application):
         self.set_accels_for_action("win.history", ["<Ctrl>h"])
 
     def _on_shortcuts(self, *_args) -> None:
-        builder = Gtk.Builder.new_from_resource("/io/github/eucaue/cursors/shortcuts-dialog.ui")
+        if hasattr(Adw, "ShortcutsDialog"):
+            builder = Gtk.Builder.new_from_resource("/io/github/eucaue/cursors/shortcuts-dialog.ui")
+            dialog = builder.get_object("shortcuts_dialog")
+            assert isinstance(dialog, Adw.ShortcutsDialog)
+            self._shortcuts_dialog = dialog
+            dialog.present(self.props.active_window)
+            return
+        builder = Gtk.Builder.new_from_resource(
+            "/io/github/eucaue/cursors/shortcuts-dialog-legacy.ui"
+        )
         dialog = builder.get_object("shortcuts_dialog")
-        assert isinstance(dialog, Adw.ShortcutsDialog)
+        assert isinstance(dialog, Gtk.ShortcutsWindow)
         self._shortcuts_dialog = dialog
-        dialog.present(self.props.active_window)
+        parent = self.props.active_window
+        if parent is not None:
+            dialog.set_transient_for(parent)
+        dialog.present()
 
     def _on_about(self, *_args) -> None:
         about = Adw.AboutDialog(

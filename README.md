@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/GTK-4.12+-blue" alt="GTK" />
 </a>
 <a href="#">
-  <img src="https://img.shields.io/badge/LibAdwaita-1.8+-blue" alt="LibAdwaita" />
+  <img src="https://img.shields.io/badge/LibAdwaita-1.5+-blue" alt="LibAdwaita" />
 </a>
 <a href="#">
   <img src="https://img.shields.io/badge/python-3.11+-blue" alt="Python" />
@@ -135,7 +135,7 @@ just install && just run
 <details>
 <summary>Without Flatpak</summary>
 
-Needs GTK 4.12+, LibAdwaita 1.8+, librsvg, PyGObject, pycairo and Python 3.11+.
+Needs GTK 4.12+, LibAdwaita 1.5+, librsvg, PyGObject, pycairo and Python 3.11+.
 
 ```sh
 # Fedora

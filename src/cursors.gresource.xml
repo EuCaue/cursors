@@ -4,7 +4,9 @@
     <file preprocess="xml-stripblanks">window.ui</file>
     <file>style.css</file>
     <file preprocess="xml-stripblanks">theme-page.ui</file>
+    <file preprocess="xml-stripblanks">theme-page-legacy.ui</file>
     <file preprocess="xml-stripblanks">shortcuts-dialog.ui</file>
+    <file preprocess="xml-stripblanks">shortcuts-dialog-legacy.ui</file>
   </gresource>
   <gresource prefix="/io/github/eucaue/cursors/icons/scalable/apps">
     <file alias="io.github.eucaue.cursors.svg">../data/icons/hicolor/scalable/apps/io.github.eucaue.cursors.svg</file>

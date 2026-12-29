@@ -9,8 +9,10 @@ src/names.py
 src/preferences.py
 src/scalable.py
 src/shortcuts-dialog.ui
+src/shortcuts-dialog-legacy.ui
 src/test_scene.py
 src/theme-page.ui
+src/theme-page-legacy.ui
 src/theme_page.py
 src/welcome.py
 src/window.py

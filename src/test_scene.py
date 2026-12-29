@@ -175,7 +175,12 @@ class TestScene(Gtk.Box):
         disabled_box = Gtk.Box(halign=Gtk.Align.CENTER)
         disabled_box.append(disabled)
         help_icon = Gtk.Image(icon_name="help-about-symbolic", pixel_size=32)
-        spinner = Adw.Spinner(width_request=32, height_request=32)
+        if hasattr(Adw, "Spinner"):
+            spinner: Gtk.Widget = Adw.Spinner(width_request=32, height_request=32)
+        else:
+            fallback = Gtk.Spinner(width_request=32, height_request=32)
+            fallback.start()
+            spinner = fallback
         cell_box = Gtk.Box(width_request=64, height_request=32)
         cell_box.add_css_class("card")
         cross = Gtk.Image(icon_name="find-location-symbolic", pixel_size=32)

@@ -134,12 +134,9 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._script_row.connect("apply", self._save_fields)
         self._save_on_focus_leave(self._script_row)
         self._script_group.add(self._script_row)
-        self._browse_row = Adw.ButtonRow(
-            title=_("_Select Script…"),
-            use_underline=True,
-            start_icon_name="document-open-symbolic",
+        self._browse_row = self._button_row(
+            _("_Select Script…"), "document-open-symbolic", self._on_browse
         )
-        self._browse_row.connect("activated", self._on_browse)
         self._script_group.add(self._browse_row)
         self._script_guide_row = self._script_guide()
         self._script_group.add(self._script_guide_row)
@@ -175,12 +172,11 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
                         "command you configure."
                     ),
                 )
-                copy_permission_row = Adw.ButtonRow(
-                    title=_("Copy _Permission Command"),
-                    use_underline=True,
-                    start_icon_name="edit-copy-symbolic",
+                copy_permission_row = self._button_row(
+                    _("Copy _Permission Command"),
+                    "edit-copy-symbolic",
+                    self._on_copy_host_permission,
                 )
-                copy_permission_row.connect("activated", self._on_copy_host_permission)
                 host_permission_group.add(copy_permission_row)
                 flatpak_page.add(host_permission_group)
 
@@ -189,12 +185,9 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
                     title=_("Themes in ~/.icons"),
                     description=_("Copy the command, run it in a terminal, then restart Cursors"),
                 )
-                copy_row = Adw.ButtonRow(
-                    title=_("Copy _Command"),
-                    use_underline=True,
-                    start_icon_name="edit-copy-symbolic",
+                copy_row = self._button_row(
+                    _("Copy _Command"), "edit-copy-symbolic", self._on_copy_command
                 )
-                copy_row.connect("activated", self._on_copy_command)
                 home_icons_group.add(copy_row)
                 flatpak_page.add(home_icons_group)
 
@@ -202,6 +195,17 @@ class ApplyPreferencesDialog(Adw.PreferencesDialog):
         self._update_visibility()
         self._validate()
         self.connect("unmap", self._save_fields)
+
+    @staticmethod
+    def _button_row(title: str, icon_name: str, callback) -> Gtk.Widget:
+        if hasattr(Adw, "ButtonRow"):
+            row = Adw.ButtonRow(title=title, use_underline=True, start_icon_name=icon_name)
+        else:
+            row = Adw.ActionRow(title=title, use_underline=True, activatable=True)
+            row.add_prefix(Gtk.Image(icon_name=icon_name))
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        row.connect("activated", callback)
+        return row
 
     def _script_guide(self) -> Adw.ExpanderRow:
         guide = Adw.ExpanderRow(

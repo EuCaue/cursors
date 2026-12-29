@@ -7,7 +7,7 @@ from dataclasses import replace
 from gettext import gettext as _
 from pathlib import Path
 
-from gi.repository import Adw, Gio, GLib, GObject, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from . import cursor_cell
 from .apply_theme import load_settings, run_apply, save_settings
@@ -32,7 +32,118 @@ MIN_SIZE = 8
 MAX_SIZE = 256
 
 
-@Gtk.Template(resource_path="/io/github/eucaue/cursors/theme-page.ui")
+_THEME_PAGE_UI = (
+    "theme-page.ui"
+    if hasattr(Adw, "MultiLayoutView") and hasattr(Adw, "InlineViewSwitcher")
+    else "theme-page-legacy.ui"
+)
+
+
+class _NativeSizes(Gtk.Box):
+    """Linked toggle buttons replacing Adw.ToggleGroup on libadwaita < 1.7."""
+
+    def __init__(self, sizes: list[int], on_active: Callable[[str], None]):
+        super().__init__(
+            spacing=0,
+            halign=Gtk.Align.CENTER,
+            visible=bool(sizes),
+            accessible_role=Gtk.AccessibleRole.RADIO_GROUP,
+        )
+        self.add_css_class("linked")
+        self._on_active = on_active
+        self._names = [str(size) for size in sizes]
+        self._buttons: dict[str, Gtk.ToggleButton] = {}
+        self._active: str | None = None
+        self._updating = False
+        for size in sizes:
+            name = str(size)
+            button = Gtk.ToggleButton(
+                label=name,
+                tooltip_text=_("{size} px").format(size=size),
+                accessible_role=Gtk.AccessibleRole.RADIO,
+            )
+            button.connect("toggled", self._on_toggled, name)
+            key = Gtk.EventControllerKey()
+            key.connect("key-pressed", self._on_key)
+            button.add_controller(key)
+            self.append(button)
+            self._buttons[name] = button
+        self._sync_focusable()
+        self._sync_states()
+
+    def get_active_name(self) -> str | None:
+        return self._active
+
+    def set_active_name(self, name: str | None) -> None:
+        if name == self._active:
+            return
+        self._active = name
+        self._updating = True
+        for key, button in self._buttons.items():
+            button.set_active(key == name)
+        self._updating = False
+        self._sync_focusable()
+        self._sync_states()
+
+    def _sync_focusable(self) -> None:
+        target = self._active if self._active in self._buttons else next(iter(self._buttons), None)
+        for key, button in self._buttons.items():
+            button.set_focusable(key == target)
+
+    def _sync_states(self) -> None:
+        for key, button in self._buttons.items():
+            button.update_state([Gtk.AccessibleState.CHECKED], [int(key == self._active)])
+
+    def _on_toggled(self, button: Gtk.ToggleButton, name: str) -> None:
+        if self._updating:
+            return
+        if button.get_active():
+            self._active = name
+            self._updating = True
+            for key, other in self._buttons.items():
+                if key != name:
+                    other.set_active(False)
+            self._updating = False
+            self._sync_focusable()
+            self._sync_states()
+            if button.get_mapped():
+                button.grab_focus()
+            self._on_active(name)
+        elif self._active == name:
+            self._updating = True
+            button.set_active(True)
+            self._updating = False
+
+    def _on_key(self, _controller, keyval: int, _keycode: int, state) -> bool:
+        if not self._names or state & (
+            Gdk.ModifierType.ALT_MASK
+            | Gdk.ModifierType.CONTROL_MASK
+            | Gdk.ModifierType.SUPER_MASK
+            | Gdk.ModifierType.META_MASK
+        ):
+            return False
+        if self._active in self._buttons:
+            index = self._names.index(self._active)
+        else:
+            index = 0
+        rtl = self.get_direction() == Gtk.TextDirection.RTL
+        if keyval in (Gdk.KEY_Left, Gdk.KEY_Right):
+            forward = (keyval == Gdk.KEY_Right) != rtl
+            index = (index + (1 if forward else -1)) % len(self._names)
+        elif keyval == Gdk.KEY_Home:
+            index = 0
+        elif keyval == Gdk.KEY_End:
+            index = len(self._names) - 1
+        else:
+            return False
+        name = self._names[index]
+        self.set_active_name(name)
+        self._buttons[name].grab_focus()
+        self._on_active(name)
+        return True
+
+
+@Gtk.Template(resource_path=f"/io/github/eucaue/cursors/{_THEME_PAGE_UI}")
 class ThemePage(Adw.NavigationPage):
     __gtype_name__ = "ThemePage"
 
@@ -320,16 +431,22 @@ class ThemePage(Adw.NavigationPage):
         )
         self._hint.add_css_class("caption")
         self._hint.add_css_class("dim-label")
-        natives = Adw.ToggleGroup(halign=Gtk.Align.CENTER, visible=bool(self._sizes))
-        natives.update_property([Gtk.AccessibleProperty.LABEL], [_("Theme sizes")])
-        for native in self._sizes:
-            natives.add(
-                Adw.Toggle(
-                    name=str(native), label=str(native), tooltip=_("{size} px").format(size=native)
+        if hasattr(Adw, "ToggleGroup"):
+            natives = Adw.ToggleGroup(halign=Gtk.Align.CENTER, visible=bool(self._sizes))
+            natives.update_property([Gtk.AccessibleProperty.LABEL], [_("Theme sizes")])
+            for native in self._sizes:
+                natives.add(
+                    Adw.Toggle(
+                        name=str(native),
+                        label=str(native),
+                        tooltip=_("{size} px").format(size=native),
+                    )
                 )
-            )
+            natives.connect("notify::active-name", self._on_native)
+        else:
+            natives = _NativeSizes(self._sizes, self._on_native_name)
+            natives.update_property([Gtk.AccessibleProperty.LABEL], [_("Theme sizes")])
         self._natives = natives
-        natives.connect("notify::active-name", self._on_native)
         self._update_hint({})
         for widget in (scale, spin, natives, self._hint):
             self.size_box.append(widget)
@@ -367,8 +484,10 @@ class ThemePage(Adw.NavigationPage):
         if self._natives.get_active_name() != name:
             self._natives.set_active_name(name)
 
-    def _on_native(self, group: Adw.ToggleGroup, _pspec) -> None:
-        name = group.get_active_name()
+    def _on_native(self, group, _pspec) -> None:
+        self._on_native_name(group.get_active_name())
+
+    def _on_native_name(self, name: str | None) -> None:
         if name is not None:
             self._adjustment.set_value(int(name))
 

@@ -63,6 +63,7 @@ class CursorsWindow(Adw.ApplicationWindow):
     favorites_button: Gtk.ToggleButton = Gtk.Template.Child()
     current_label: Gtk.Label = Gtk.Template.Child()
     toast_overlay: Adw.ToastOverlay = Gtk.Template.Child()
+    loading_spinner: Gtk.Spinner = Gtk.Template.Child()
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -114,6 +115,7 @@ class CursorsWindow(Adw.ApplicationWindow):
         self.add_action(history)
 
         self.stack.set_visible_child_name("loading")
+        self.loading_spinner.start()
         threading.Thread(target=self._load, daemon=True).start()
 
     def _on_close_request(self, *_args) -> bool:
